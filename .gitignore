@@ -1,0 +1,13 @@
+# Ignore environment secrets
+.env
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# VS Code settings
+.vscode/
+
+# Python environment
+venv/
+.env.*

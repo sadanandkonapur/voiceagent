@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Agent - Call Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="dashboard-card">
+            <div class="header">
+                <h1>📞 Voice Agent Dashboard</h1>
+                <p class="subtitle">Make intelligent AI-powered calls</p>
+            </div>
+
+            <div class="content">
+                <!-- Your Number Section -->
+                <div class="section">
+                    <label class="label">Your Phone Number</label>
+                    <div class="your-number-box">
+                        <span class="number-display" id="yourNumber">+1 (555) 000-0000</span>
+                        <span class="badge">Caller ID</span>
+                    </div>
+                </div>
+
+                <!-- Customer Number Input -->
+                <div class="section">
+                    <label for="customerNumber" class="label">Customer Mobile Number</label>
+                    <input 
+                        type="tel" 
+                        id="customerNumber" 
+                        placeholder="Enter 10-digit mobile number (e.g., 9876543210)"
+                        class="input-field"
+                        autocomplete="off"
+                        maxlength="10"
+                    >
+                    <p class="help-text">Enter 10 digits only (e.g., 9876543210)</p>
+                </div>
+
+                <!-- Status Display -->
+                <div class="section">
+                    <div class="status-box" id="statusBox">
+                        <span class="status-icon" id="statusIcon">●</span>
+                        <span class="status-text" id="statusText">Ready to make a call</span>
+                    </div>
+                </div>
+
+                <!-- Call Button -->
+                <button id="callButton" class="call-button">
+                    <span class="button-icon">📞</span>
+                    <span class="button-text">Start Call</span>
+                </button>
+
+                <!-- Call Info -->
+                <div class="section call-info" id="callInfo" style="display: none;">
+                    <div class="info-item">
+                        <span class="info-label">Call SID:</span>
+                        <span class="info-value" id="callSid">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Duration:</span>
+                        <span class="info-value" id="callDuration">00:00</span>
+                    </div>
+                </div>
+
+                <!-- End Call Button -->
+                <button id="endCallButton" class="end-call-button" style="display: none;">
+                    <span class="button-icon">⏹</span>
+                    <span class="button-text">End Call</span>
+                </button>
+
+                <!-- Error Message -->
+                <div class="error-message" id="errorMessage" style="display: none;"></div>
+
+                <!-- Success Message -->
+                <div class="success-message" id="successMessage" style="display: none;"></div>
+            </div>
+
+            <!-- Footer -->
+            <div class="footer">
+                <p>Voice Agent • Powered by Twilio & AI</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

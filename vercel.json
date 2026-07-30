@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/*.py",
+      "use": "@vercel/python"
+    },
+    {
+      "src": "public/**/*",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "api/index.py"
+    },
+    {
+      "src": "/",
+      "dest": "public/index.html"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "public/$1"
+    }
+  ],
+  "env": {
+    "TWILIO_ACCOUNT_SID": "@TWILIO_ACCOUNT_SID",
+    "TWILIO_AUTH_TOKEN": "@TWILIO_AUTH_TOKEN",
+    "TWILIO_PHONE_NUMBER": "@TWILIO_PHONE_NUMBER",
+    "YOUR_PHONE_NUMBER": "@YOUR_PHONE_NUMBER",
+    "OPENAI_API_KEY": "@OPENAI_API_KEY",
+    "NGROK_URL": "@VERCEL_URL"
+  }
+}

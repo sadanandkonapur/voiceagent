@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Agent - Call Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #4F46E5;
+            --primary-hover: #4338CA;
+            --success-color: #10B981;
+            --error-color: #EF4444;
+            --bg-color: #0F172A;
+            --card-bg: #1E293B;
+            --border-color: #334155;
+            --text-primary: #F1F5F9;
+            --text-secondary: #CBD5E1;
+            --text-tertiary: #94A3B8;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, var(--bg-color) 0%, #1A1F3A 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .dashboard-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #3F37C5 100%);
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .content {
+            padding: 30px 20px;
+        }
+
+        .section {
+            margin-bottom: 24px;
+        }
+
+        .label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .your-number-box {
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(79, 70, 229, 0.05) 100%);
+            border: 1px solid var(--primary-color);
+            border-radius: 12px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .number-display {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary-color);
+            flex: 1;
+            font-family: 'Courier New', monospace;
+        }
+
+        .badge {
+            background: var(--primary-color);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(148, 163, 184, 0.1);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 15px;
+            transition: all 0.3s ease;
+            font-family: 'Courier New', monospace;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            background: rgba(79, 70, 229, 0.1);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .input-field::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-top: 8px;
+        }
+
+        .status-box {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success-color);
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .status-box.calling {
+            background: rgba(79, 70, 229, 0.1);
+            border-color: var(--primary-color);
+        }
+
+        .status-box.error {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: var(--error-color);
+        }
+
+        .status-icon {
+            font-size: 12px;
+            color: var(--success-color);
+            animation: pulse 2s infinite;
+        }
+
+        .status-box.calling .status-icon {
+            color: var(--primary-color);
+        }
+
+        .status-box.error .status-icon {
+            color: var(--error-color);
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            font-size: 14px;
+            color: var(--success-color);
+            font-weight: 500;
+        }
+
+        .status-box.calling .status-text {
+            color: var(--primary-color);
+        }
+
+        .status-box.error .status-text {
+            color: var(--error-color);
+        }
+
+        .call-button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, #3F37C5 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .call-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.3);
+        }
+
+        .call-button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .call-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .button-icon {
+            font-size: 18px;
+        }
+
+        .button-text {
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .end-call-button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--error-color) 0%, #DC2626 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .end-call-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(239, 68, 68, 0.3);
+        }
+
+        .call-info {
+            background: rgba(79, 70, 229, 0.05);
+            border: 1px solid var(--primary-color);
+            border-radius: 10px;
+            padding: 16px;
+            margin: 20px 0;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            font-weight: 500;
+        }
+
+        .info-value {
+            font-size: 14px;
+            color: var(--primary-color);
+            font-weight: 600;
+            font-family: 'Courier New', monospace;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--error-color);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 14px;
+            color: #FCA5A5;
+            margin-top: 16px;
+            animation: shake 0.5s ease;
+        }
+
+        .success-message {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success-color);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 14px;
+            color: #86EFAC;
+            margin-top: 16px;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .footer {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 16px 20px;
+            text-align: center;
+            border-top: 1px solid var(--border-color);
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        @media (max-width: 480px) {
+            .dashboard-card {
+                border-radius: 12px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .content {
+                padding: 20px 16px;
+            }
+
+            .your-number-box {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .badge {
+                width: 100%;
+                margin-top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="dashboard-card">
+            <div class="header">
+                <h1>📞 Voice Agent Dashboard</h1>
+                <p class="subtitle">Make intelligent AI-powered calls</p>
+            </div>
+
+            <div class="content">
+                <!-- Your Number Section -->
+                <div class="section">
+                    <label class="label">Your Phone Number</label>
+                    <div class="your-number-box">
+                        <span class="number-display" id="yourNumber">Loading...</span>
+                        <span class="badge">Caller ID</span>
+                    </div>
+                </div>
+
+                <!-- Customer Number Input -->
+                <div class="section">
+                    <label for="customerNumber" class="label">Customer Mobile Number</label>
+                    <input 
+                        type="tel" 
+                        id="customerNumber" 
+                        placeholder="Enter 10-digit mobile number (e.g., 9876543210)"
+                        class="input-field"
+                        autocomplete="off"
+                        maxlength="10"
+                    >
+                    <p class="help-text">Enter 10 digits only (e.g., 9876543210)</p>
+                </div>
+
+                <!-- Status Display -->
+                <div class="section">
+                    <div class="status-box" id="statusBox">
+                        <span class="status-icon" id="statusIcon">●</span>
+                        <span class="status-text" id="statusText">Ready to make a call</span>
+                    </div>
+                </div>
+
+                <!-- Call Button -->
+                <button id="callButton" class="call-button">
+                    <span class="button-icon">📞</span>
+                    <span class="button-text">Start Call</span>
+                </button>
+
+                <!-- Call Info -->
+                <div class="section call-info" id="callInfo" style="display: none;">
+                    <div class="info-item">
+                        <span class="info-label">Call SID:</span>
+                        <span class="info-value" id="callSid">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Duration:</span>
+                        <span class="info-value" id="callDuration">00:00</span>
+                    </div>
+                </div>
+
+                <!-- End Call Button -->
+                <button id="endCallButton" class="end-call-button" style="display: none;">
+                    <span class="button-icon">⏹</span>
+                    <span class="button-text">End Call</span>
+                </button>
+
+                <!-- Error Message -->
+                <div class="error-message" id="errorMessage" style="display: none;"></div>
+
+                <!-- Success Message -->
+                <div class="success-message" id="successMessage" style="display: none;"></div>
+            </div>
+
+            <!-- Footer -->
+            <div class="footer">
+                <p>Voice Agent • Powered by Twilio & AI</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Format phone number
+        function formatPhoneNumber(phoneNumber) {
+            return phoneNumber.replace(/\D/g, '');
+        }
+
+        // Validate phone number
+        function validatePhoneNumber(phoneNumber) {
+            const cleaned = phoneNumber.replace(/\D/g, '');
+            return cleaned.length === 10;
+        }
+
+        // Format time
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        // DOM Elements
+        const callButton = document.getElementById('callButton');
+        const endCallButton = document.getElementById('endCallButton');
+        const customerNumberInput = document.getElementById('customerNumber');
+        const statusBox = document.getElementById('statusBox');
+        const statusIcon = document.getElementById('statusIcon');
+        const statusText = document.getElementById('statusText');
+        const yourNumberDisplay = document.getElementById('yourNumber');
+        const errorMessage = document.getElementById('errorMessage');
+        const successMessage = document.getElementById('successMessage');
+        const callInfo = document.getElementById('callInfo');
+        const callSidDisplay = document.getElementById('callSid');
+        const callDurationDisplay = document.getElementById('callDuration');
+
+        let currentCallSid = null;
+        let callStartTime = null;
+        let callDurationInterval = null;
+
+        // Load user phone number
+        async function loadUserPhoneNumber() {
+            try {
+                const response = await fetch('/api/user-info');
+                const data = await response.json();
+                if (data.success) {
+                    yourNumberDisplay.textContent = data.user_phone_number;
+                }
+            } catch (error) {
+                console.error('Error loading user phone number:', error);
+                yourNumberDisplay.textContent = 'Error loading number';
+            }
+        }
+
+        // Show error
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+            successMessage.style.display = 'none';
+            setTimeout(() => { errorMessage.style.display = 'none'; }, 5000);
+        }
+
+        // Show success
+        function showSuccess(message) {
+            successMessage.textContent = message;
+            successMessage.style.display = 'block';
+            errorMessage.style.display = 'none';
+            setTimeout(() => { successMessage.style.display = 'none'; }, 5000);
+        }
+
+        // Update status
+        function updateStatus(status, type = 'ready') {
+            statusText.textContent = status;
+            statusBox.classList.remove('calling', 'error');
+            
+            if (type === 'calling') {
+                statusBox.classList.add('calling');
+                statusIcon.style.color = 'var(--primary-color)';
+            } else if (type === 'error') {
+                statusBox.classList.add('error');
+                statusIcon.style.color = 'var(--error-color)';
+            } else {
+                statusIcon.style.color = 'var(--success-color)';
+            }
+        }
+
+        // Start call
+        async function startCall() {
+            const customerNumber = customerNumberInput.value.trim();
+            
+            if (!customerNumber) {
+                showError('Please enter a customer phone number');
+                return;
+            }
+            
+            if (!validatePhoneNumber(customerNumber)) {
+                showError('Please enter a valid 10-digit phone number');
+                return;
+            }
+            
+            callButton.disabled = true;
+            updateStatus('Initiating call...', 'calling');
+            
+            try {
+                const response = await fetch('/api/make-call', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ customer_number: customerNumber })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentCallSid = data.call_sid;
+                    callStartTime = Date.now();
+                    
+                    callInfo.style.display = 'block';
+                    endCallButton.style.display = 'flex';
+                    callSidDisplay.textContent = currentCallSid;
+                    
+                    if (callDurationInterval) clearInterval(callDurationInterval);
+                    callDurationInterval = setInterval(() => {
+                        if (callStartTime) {
+                            const elapsed = Math.floor((Date.now() - callStartTime) / 1000);
+                            callDurationDisplay.textContent = formatTime(elapsed);
+                        }
+                    }, 1000);
+                    
+                    updateStatus('Call in progress...', 'calling');
+                    showSuccess(`Call initiated! SID: ${currentCallSid}`);
+                    customerNumberInput.disabled = true;
+                } else {
+                    updateStatus('Call failed', 'error');
+                    showError(data.error || 'Failed to initiate call');
+                    callButton.disabled = false;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                updateStatus('Connection error', 'error');
+                showError('Failed to connect to server');
+                callButton.disabled = false;
+            }
+        }
+
+        // End call
+        async function endCall() {
+            if (!currentCallSid) {
+                showError('No active call to end');
+                return;
+            }
+            
+            endCallButton.disabled = true;
+            
+            try {
+                const response = await fetch('/api/end-call', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ call_sid: currentCallSid })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resetCallState();
+                    updateStatus('Call ended', 'ready');
+                    showSuccess('Call ended successfully');
+                } else {
+                    showError(data.error || 'Failed to end call');
+                    endCallButton.disabled = false;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Failed to end call');
+                endCallButton.disabled = false;
+            }
+        }
+
+        // Reset call state
+        function resetCallState() {
+            currentCallSid = null;
+            callStartTime = null;
+            
+            if (callDurationInterval) clearInterval(callDurationInterval);
+            
+            callButton.disabled = false;
+            endCallButton.disabled = false;
+            endCallButton.style.display = 'none';
+            callInfo.style.display = 'none';
+            
+            customerNumberInput.disabled = false;
+            customerNumberInput.focus();
+            
+            callDurationDisplay.textContent = '00:00';
+        }
+
+        // Event listeners
+        callButton.addEventListener('click', startCall);
+        endCallButton.addEventListener('click', endCall);
+        
+        customerNumberInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !callButton.disabled) startCall();
+        });
+
+        customerNumberInput.addEventListener('input', (e) => {
+            const value = e.target.value;
+            if (value) e.target.value = formatPhoneNumber(value);
+        });
+
+        // Load on page load
+        document.addEventListener('DOMContentLoaded', loadUserPhoneNumber);
+
+        // Poll for call status
+        setInterval(async () => {
+            if (currentCallSid) {
+                try {
+                    const response = await fetch(`/api/call-status/${currentCallSid}`);
+                    const data = await response.json();
+                    
+                    if (data.success && data.status === 'completed') {
+                        resetCallState();
+                        updateStatus('Last call ended', 'ready');
+                    }
+                } catch (error) {
+                    console.error('Error checking status:', error);
+                }
+            }
+        }, 5000);
+    </script>
+</body>
+</html>
