@@ -1,183 +1,137 @@
-"""Twilio Phone Call Handler"""
+"""Twilio Phone Call Handler."""
 import os
+
 from twilio.rest import Client
-from twilio.twiml.voice_response import VoiceResponse
+
 from config import (
+    NGROK_URL,
+    PUBLIC_URL,
     TWILIO_ACCOUNT_SID,
     TWILIO_AUTH_TOKEN,
     TWILIO_PHONE_NUMBER,
     YOUR_PHONE_NUMBER,
-    NGROK_URL,
 )
-from ai_conversation import get_opening_message
+
+
+def _normalize_url(url: str) -> str:
+    value = (url or "").strip()
+    if not value:
+        return ""
+    if not value.startswith(("http://", "https://")):
+        value = f"https://{value.lstrip('/')}"
+    return value.rstrip("/")
+
+
+def _is_local_url(url: str) -> bool:
+    return "localhost" in url or "127.0.0.1" in url
 
 
 def get_public_base_url():
-    """Return a normalized public base URL for Twilio webhooks."""
-    base_url = (NGROK_URL or os.getenv("VERCEL_URL") or "http://localhost:5000").strip()
+    """Return a public HTTPS URL Twilio can reach for webhooks."""
+    for candidate in (PUBLIC_URL, os.getenv("PUBLIC_URL"), NGROK_URL, os.getenv("NGROK_URL")):
+        normalized = _normalize_url(candidate)
+        if normalized and not _is_local_url(normalized):
+            return normalized
 
-    if not base_url.startswith(("http://", "https://")):
-        base_url = f"https://{base_url.lstrip('/')}"
+    for candidate in (
+        os.getenv("VERCEL_PROJECT_PRODUCTION_URL"),
+        os.getenv("VERCEL_URL"),
+    ):
+        normalized = _normalize_url(candidate)
+        if normalized:
+            return normalized
 
-    return base_url.rstrip("/")
+    try:
+        from flask import has_request_context, request
+
+        if has_request_context():
+            root = request.url_root.rstrip("/")
+            if root and not _is_local_url(root):
+                return root
+    except Exception:
+        pass
+
+    return _normalize_url(PUBLIC_URL or NGROK_URL or "http://localhost:5000")
 
 
 def initialize_twilio_client():
-    """Initialize Twilio client"""
+    if not TWILIO_ACCOUNT_SID or not TWILIO_AUTH_TOKEN:
+        raise RuntimeError("Twilio credentials are missing. Add TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN.")
     return Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
 
 
-def make_phone_call():
-    """Initiate an outgoing phone call to YOUR_PHONE_NUMBER using the interactive speech flow."""
-    try:
-        client = initialize_twilio_client()
+def normalize_phone_number(phone_number: str) -> str:
+    """Normalize Indian mobile numbers to +91XXXXXXXXXX."""
+    raw = (phone_number or "").strip()
+    digits_only = "".join(char for char in raw if char.isdigit())
 
-        callback_url = f"{get_public_base_url()}/handle-call"
+    if raw.startswith("+") and len(digits_only) >= 10:
+        if digits_only.startswith("91") and len(digits_only) == 12:
+            return f"+{digits_only}"
+        if len(digits_only) == 10:
+            return f"+91{digits_only}"
+        return f"+{digits_only}"
 
-        if NGROK_URL.startswith("http://localhost") or NGROK_URL.startswith("http://127.0.0.1"):
-            twiml = f'''<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-    <Say voice="Polly.Joanna">{get_opening_message()}</Say>
-    <Gather input="speech" action="{NGROK_URL}/process-speech" method="POST" timeout="8" speechTimeout="auto">
-        <Say voice="Polly.Joanna">Please tell me what you would like to ask or talk about.</Say>
-    </Gather>
-    <Say voice="Polly.Joanna">I didn't catch that. Please try again.</Say>
-    <Hangup/>
-</Response>'''
+    if digits_only.startswith("91") and len(digits_only) == 12:
+        return f"+{digits_only}"
 
-            call = client.calls.create(
-                to=YOUR_PHONE_NUMBER,
-                from_=TWILIO_PHONE_NUMBER,
-                twiml=twiml,
-            )
-        else:
-            call = client.calls.create(
-                to=YOUR_PHONE_NUMBER,
-                from_=TWILIO_PHONE_NUMBER,
-                url=callback_url,
-                method="POST",
-                timeout=60,
-            )
+    if digits_only.startswith("0") and len(digits_only) == 11:
+        digits_only = digits_only[1:]
 
-        print(f"✓ Call initiated! Call SID: {call.sid}")
-        return call.sid
-
-    except Exception as e:
-        print(f"Error making call: {e}")
-        return None
-
-
-def normalize_phone_number(phone_number: str):
-    """Normalize phone number to E.164 format (+91<10-digit-number>)
-    
-    Accepts 10-digit mobile numbers and adds +91 country code.
-    
-    Args:
-        phone_number: 10-digit mobile number
-    
-    Returns:
-        Normalized phone number in E.164 format (e.g., +919876543210)
-    """
-    # Remove all non-digit characters
-    digits_only = ''.join(c for c in phone_number if c.isdigit())
-    
-    # Must be exactly 10 digits
     if len(digits_only) != 10:
-        raise ValueError(f"Phone number must be exactly 10 digits, got {len(digits_only)}")
-    
-    # Add India country code +91
-    normalized = '+91' + digits_only
-    
-    return normalized
+        raise ValueError("Enter a valid 10-digit Indian mobile number.")
+
+    return f"+91{digits_only}"
 
 
-def make_phone_call_to_customer(customer_number: str):
-    """Initiate an outgoing phone call to a customer number using the interactive speech flow.
-    
-    The call originates FROM the agent's number (YOUR_PHONE_NUMBER) TO the customer.
-    
-    Args:
-        customer_number: 10-digit mobile number (e.g., '9876543210')
-    
-    Returns:
-        The call SID if successful, None otherwise
-    """
-    try:
-        client = initialize_twilio_client()
-        
-        # Normalize customer number - converts to +91XXXXXXXXXX
+def make_phone_call():
+    """Call YOUR_PHONE_NUMBER using the interactive webhook flow."""
+    if not YOUR_PHONE_NUMBER:
+        raise RuntimeError("YOUR_PHONE_NUMBER is missing.")
+    return make_phone_call_to_customer(YOUR_PHONE_NUMBER, allow_international=True)
+
+
+def make_phone_call_to_customer(customer_number: str, allow_international: bool = False):
+    """Place an outbound call from the Twilio number to the customer."""
+    if not TWILIO_PHONE_NUMBER:
+        raise RuntimeError("TWILIO_PHONE_NUMBER is missing.")
+
+    client = initialize_twilio_client()
+    if allow_international and str(customer_number).startswith("+"):
         normalized_customer = normalize_phone_number(customer_number)
-        
-        # YOUR_PHONE_NUMBER is already in E.164 format from .env (e.g., +14784018545)
-        normalized_agent = YOUR_PHONE_NUMBER
+    else:
+        normalized_customer = normalize_phone_number(customer_number)
 
-        callback_url = f"{get_public_base_url()}/handle-call"
+    public_url = get_public_base_url()
+    callback_url = f"{public_url}/handle-call"
 
-        twiml = f'''<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-    <Say voice="Polly.Joanna">{get_opening_message()}</Say>
-    <Gather input="speech" action="{callback_url}" method="POST" timeout="8" speechTimeout="auto">
-        <Say voice="Polly.Joanna">Please tell me what you would like to ask or talk about.</Say>
-    </Gather>
-    <Say voice="Polly.Joanna">I didn't catch that. Please try again.</Say>
-    <Hangup/>
-</Response>'''
+    create_kwargs = {
+        "to": normalized_customer,
+        "from_": TWILIO_PHONE_NUMBER,
+        "url": callback_url,
+        "method": "POST",
+        "timeout": 60,
+    }
+    if not _is_local_url(public_url):
+        create_kwargs["status_callback"] = f"{public_url}/call-status-webhook"
+        create_kwargs["status_callback_event"] = ["initiated", "ringing", "answered", "completed"]
+        create_kwargs["status_callback_method"] = "POST"
 
-        # Call FROM agent's number TO customer's number
-        call = client.calls.create(
-            to=normalized_customer,           # Customer being called
-            from_=normalized_agent,            # Agent's number (YOUR_PHONE_NUMBER)
-            twiml=twiml,
-        )
-
-        print(f"✓ Call initiated FROM {normalized_agent} TO {normalized_customer}! Call SID: {call.sid}")
-        return call.sid
-
-    except Exception as e:
-        print(f"Error making call to {customer_number}: {e}")
-        return None
-
-
-def handle_call_response():
-    """Generate TwiML response for Twilio call"""
-    response = VoiceResponse()
-    
-    # Play opening message
-    opening_msg = get_opening_message()
-    response.say(opening_msg, voice="Polly.Joanna")
-    
-    # Record user response (up to 10 seconds)
-    response.record(
-        action="/process-recording",
-        method="POST",
-        max_speech_time=10,
-        speech_timeout="auto",
-    )
-    
-    return str(response)
+    call = client.calls.create(**create_kwargs)
+    print(f"Call initiated FROM {TWILIO_PHONE_NUMBER} TO {normalized_customer}. SID: {call.sid}")
+    return call.sid, normalized_customer
 
 
 def end_phone_call(call_sid: str):
-    """End an ongoing call
-    
-    Args:
-        call_sid: The Twilio call SID to end
-    
-    Returns:
-        True if successful, False otherwise
-    """
     try:
         client = initialize_twilio_client()
-        call = client.calls(call_sid).update(status="completed")
-        print(f"✓ Call ended: {call_sid}")
+        client.calls(call_sid).update(status="completed")
+        print(f"Call ended: {call_sid}")
         return True
-    except Exception as e:
-        print(f"Error hanging up: {e}")
+    except Exception as exc:
+        print(f"Error hanging up: {exc}")
         return False
 
 
-# Keep the old function name for backward compatibility
 def hangup_call(call_sid: str):
-    """Hangup an ongoing call (deprecated, use end_phone_call instead)"""
     return end_phone_call(call_sid)
-

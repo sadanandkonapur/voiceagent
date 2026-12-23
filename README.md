@@ -1,13 +1,28 @@
 # AI Voice Agent - Make AI Calls to Your Phone
 
-This is a personal AI voice agent that makes phone calls and asks you questions with realistic human voice. The AI listens to your responses and has a natural conversation.
+This is a personal AI voice agent that makes phone calls and asks you questions with a natural voice. The AI listens to responses and continues the conversation.
 
 ## Features
-✅ **AI Calls Your Phone** - Outgoing calls to your number  
-✅ **Human-like Voice** - Uses Google Cloud Text-to-Speech  
-✅ **AI Conversation** - Powered by OpenAI GPT  
-✅ **Speech Recognition** - Transcribes your voice responses  
-✅ **Free Tier Friendly** - Uses free/cheap services  
+- Outgoing AI calls from a web dashboard
+- Twilio speech recognition and Polly voice
+- OpenAI conversation with fallback replies
+- Free Vercel deploy with a public HTTPS URL
+
+## Free live deploy (Vercel)
+
+1. Push this repo to GitHub.
+2. Import it at [vercel.com](https://vercel.com).
+3. Add these environment variables in the Vercel project:
+   - `TWILIO_ACCOUNT_SID`
+   - `TWILIO_AUTH_TOKEN`
+   - `TWILIO_PHONE_NUMBER`
+   - `YOUR_PHONE_NUMBER`
+   - `OPENAI_API_KEY`
+   - Optional: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` so conversation memory survives serverless restarts
+4. Deploy, then open `https://YOUR-PROJECT.vercel.app/health`.
+5. On a Twilio trial account, verify the destination number and enable India voice permissions.
+
+`PUBLIC_URL` can stay empty on Vercel. The app uses `VERCEL_URL` automatically.
 
 ---
 

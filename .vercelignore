@@ -1,0 +1,7 @@
+.env
+voiceagent/.env
+__pycache__/
+*.pyc
+data/
+.venv/
+venv/
