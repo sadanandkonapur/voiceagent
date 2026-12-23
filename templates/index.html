@@ -2,10 +2,81 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="0; url=/">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sandy Voice Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <p><a href="/">Open the voice dashboard</a></p>
+    <div class="page">
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-mark">S</span>
+                <div>
+                    <p class="eyebrow">Free browser voice</p>
+                    <h1 id="assistantName">Sandy</h1>
+                </div>
+            </div>
+            <div class="topbar-meta">
+                <span class="pill" id="servicePill">Checking service</span>
+                <span class="caller-id">No phone account needed</span>
+            </div>
+        </header>
+
+        <main class="layout">
+            <section class="panel talk-panel">
+                <div class="panel-head">
+                    <h2>Ask Sandy</h2>
+                    <p>Talk or type a question. Sandy listens in your browser and explains the answer out loud.</p>
+                </div>
+
+                <div class="mic-wrap">
+                    <button id="talkButton" class="mic-btn" type="button" aria-label="Start talking">
+                        <span id="micLabel">Tap to talk</span>
+                    </button>
+                    <p class="hint" id="listenHint">Works best in Chrome or Edge. Allow the microphone when asked.</p>
+                </div>
+
+                <label class="field-label" for="questionInput">Or type your question</label>
+                <div class="ask-row">
+                    <input
+                        type="text"
+                        id="questionInput"
+                        placeholder="Example: What is photosynthesis?"
+                        autocomplete="off"
+                    >
+                    <button id="askButton" class="primary-btn" type="button">Ask</button>
+                </div>
+
+                <div class="status-box" id="statusBox">
+                    <span class="status-dot" id="statusIcon"></span>
+                    <span id="statusText">Ready. Ask me anything.</span>
+                </div>
+
+                <button id="stopButton" class="danger-btn hidden" type="button">Stop talking</button>
+
+                <p class="banner hidden" id="errorMessage"></p>
+                <p class="banner success hidden" id="successMessage"></p>
+            </section>
+
+            <section class="panel live-panel">
+                <div class="panel-head">
+                    <h2>Conversation</h2>
+                    <p>Your question and Sandy’s explanation appear here.</p>
+                </div>
+
+                <div class="transcript" id="conversationLog">
+                    <article>
+                        <span>Sandy</span>
+                        <p id="greetingText">Hi, this is Sandy. Ask me anything, and I will explain it.</p>
+                    </article>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/script.js"></script>
 </body>
 </html>

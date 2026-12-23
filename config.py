@@ -57,5 +57,5 @@ ASSISTANT_GOAL = _env(
 )
 INITIAL_GREETING = _env(
     "INITIAL_GREETING",
-    "Hi there, this is Sandy. I'm happy to talk with you today. How can I help you?",
+    "Hi, this is Sandy. Ask me anything, and I will explain it.",
 )

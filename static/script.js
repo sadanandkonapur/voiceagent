@@ -1,35 +1,26 @@
-const callButton = document.getElementById("callButton");
-const endCallButton = document.getElementById("endCallButton");
-const customerNumberInput = document.getElementById("customerNumber");
+const talkButton = document.getElementById("talkButton");
+const micLabel = document.getElementById("micLabel");
+const askButton = document.getElementById("askButton");
+const stopButton = document.getElementById("stopButton");
+const questionInput = document.getElementById("questionInput");
 const statusBox = document.getElementById("statusBox");
 const statusText = document.getElementById("statusText");
-const yourNumberDisplay = document.getElementById("yourNumber");
 const assistantName = document.getElementById("assistantName");
 const servicePill = document.getElementById("servicePill");
 const errorMessage = document.getElementById("errorMessage");
 const successMessage = document.getElementById("successMessage");
-const webhookHint = document.getElementById("webhookHint");
-const callSidDisplay = document.getElementById("callSid");
-const callDurationDisplay = document.getElementById("callDuration");
-const callStateDisplay = document.getElementById("callState");
-const lastUserDisplay = document.getElementById("lastUser");
-const lastAiDisplay = document.getElementById("lastAi");
-const recentCallsList = document.getElementById("recentCalls");
-const dialpad = document.getElementById("dialpad");
+const conversationLog = document.getElementById("conversationLog");
+const greetingText = document.getElementById("greetingText");
+const listenHint = document.getElementById("listenHint");
 
-let currentCallSid = null;
-let callStartTime = null;
-let callDurationInterval = null;
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const sessionId = `browser-${Date.now()}`;
+const history = [];
 
-function digitsOnly(value) {
-    return (value || "").replace(/\D/g, "").slice(-10);
-}
-
-function formatTime(seconds) {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
+let recognition = null;
+let listening = false;
+let speaking = false;
+let greeting = "Hi, this is Sandy. Ask me anything, and I will explain it.";
 
 function showBanner(element, message) {
     element.textContent = message;
@@ -48,6 +39,44 @@ function updateStatus(status, type = "ready") {
     if (type === "error") statusBox.classList.add("error");
 }
 
+function addMessage(role, text) {
+    const article = document.createElement("article");
+    const label = document.createElement("span");
+    const body = document.createElement("p");
+    label.textContent = role === "user" ? "You" : "Sandy";
+    body.textContent = text;
+    article.appendChild(label);
+    article.appendChild(body);
+    conversationLog.appendChild(article);
+    conversationLog.scrollTop = conversationLog.scrollHeight;
+}
+
+function speak(text) {
+    return new Promise((resolve) => {
+        if (!window.speechSynthesis) {
+            resolve();
+            return;
+        }
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "en-IN";
+        utterance.rate = 1;
+        speaking = true;
+        let finished = false;
+        const done = () => {
+            if (finished) return;
+            finished = true;
+            speaking = false;
+            resolve();
+        };
+        utterance.onend = done;
+        utterance.onerror = done;
+        window.speechSynthesis.speak(utterance);
+        const timeoutMs = Math.min(20000, Math.max(4000, text.length * 70));
+        setTimeout(done, timeoutMs);
+    });
+}
+
 async function loadUserInfo() {
     try {
         const response = await fetch("/api/user-info");
@@ -55,19 +84,14 @@ async function loadUserInfo() {
         if (!data.success) throw new Error(data.error || "Could not load agent info");
 
         assistantName.textContent = data.assistant_name || "Sandy";
-        yourNumberDisplay.textContent = data.user_phone_number || "Caller ID not set";
+        greeting = data.greeting || greeting;
+        greetingText.textContent = greeting;
+        servicePill.textContent = "Free browser mode";
+        servicePill.classList.remove("warn");
 
-        if (data.twilio_configured) {
-            servicePill.textContent = data.webhooks_ready ? "Ready for live calls" : "Local mode";
-            servicePill.classList.toggle("warn", !data.webhooks_ready);
-        } else {
-            servicePill.textContent = "Twilio keys missing";
-            servicePill.classList.add("warn");
+        if (!SpeechRecognition) {
+            listenHint.textContent = "This browser cannot listen. Type your question instead. Chrome or Edge can use the mic.";
         }
-
-        webhookHint.textContent = data.webhooks_ready
-            ? `Webhook URL: ${data.public_url}`
-            : "Two-way conversation needs a public HTTPS URL. Deploy the app, or set PUBLIC_URL / ngrok for local tests.";
     } catch (error) {
         servicePill.textContent = "Service unavailable";
         servicePill.classList.add("warn");
@@ -75,173 +99,135 @@ async function loadUserInfo() {
     }
 }
 
-async function loadRecentCalls() {
-    try {
-        const response = await fetch("/api/calls");
-        const data = await response.json();
-        const calls = data.calls || [];
-        if (!calls.length) {
-            recentCallsList.innerHTML = '<li class="empty">No calls yet.</li>';
-            return;
-        }
-        recentCallsList.innerHTML = calls.map((call) => `
-            <li>
-                <span>${call.customer_number || "Unknown"}</span>
-                <span>${call.status || "queued"}</span>
-            </li>
-        `).join("");
-    } catch (error) {
-        recentCallsList.innerHTML = '<li class="empty">Could not load recent calls.</li>';
+async function askSandy(message) {
+    const text = (message || "").trim();
+    if (!text) {
+        updateStatus("Ask a question first", "error");
+        showBanner(errorMessage, "Please say or type a question.");
+        return;
     }
-}
 
-function startDurationTimer() {
-    if (callDurationInterval) clearInterval(callDurationInterval);
-    callDurationInterval = setInterval(() => {
-        if (!callStartTime) return;
-        const elapsed = Math.floor((Date.now() - callStartTime) / 1000);
-        callDurationDisplay.textContent = formatTime(elapsed);
-    }, 1000);
-}
-
-function resetCallState() {
-    currentCallSid = null;
-    callStartTime = null;
-    if (callDurationInterval) clearInterval(callDurationInterval);
-    callButton.disabled = false;
-    endCallButton.disabled = false;
-    endCallButton.classList.add("hidden");
-    customerNumberInput.disabled = false;
-    callSidDisplay.textContent = "—";
-    callDurationDisplay.textContent = "00:00";
-    callStateDisplay.textContent = "Idle";
-}
-
-async function startCall() {
     hideBanners();
-    const customerNumber = digitsOnly(customerNumberInput.value);
-    customerNumberInput.value = customerNumber;
-
-    if (customerNumber.length !== 10) {
-        updateStatus("Enter a valid number", "error");
-        showBanner(errorMessage, "Please enter a 10-digit mobile number.");
-        return;
-    }
-
-    callButton.disabled = true;
-    updateStatus("Initiating call...", "calling");
-    callStateDisplay.textContent = "Dialing";
+    addMessage("user", text);
+    history.push({ role: "user", content: text });
+    questionInput.value = "";
+    updateStatus("Explaining...", "calling");
+    askButton.disabled = true;
+    talkButton.disabled = true;
 
     try {
-        const response = await fetch("/api/make-call", {
+        const response = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ customer_number: customerNumber }),
-        });
-        const data = await response.json();
-
-        if (!data.success) {
-            updateStatus("Call failed", "error");
-            callStateDisplay.textContent = "Failed";
-            showBanner(errorMessage, data.error || "Failed to initiate call");
-            callButton.disabled = false;
-            return;
-        }
-
-        currentCallSid = data.call_sid;
-        callStartTime = Date.now();
-        callSidDisplay.textContent = currentCallSid;
-        endCallButton.classList.remove("hidden");
-        customerNumberInput.disabled = true;
-        startDurationTimer();
-        updateStatus("Call in progress...", "calling");
-        callStateDisplay.textContent = "Ringing";
-        showBanner(successMessage, `Calling +91${customerNumber}`);
-        loadRecentCalls();
-    } catch (error) {
-        updateStatus("Connection error", "error");
-        showBanner(errorMessage, "Failed to connect to server. Please try again.");
-        callButton.disabled = false;
-    }
-}
-
-async function endCall() {
-    if (!currentCallSid) {
-        showBanner(errorMessage, "No active call to end.");
-        return;
-    }
-
-    endCallButton.disabled = true;
-    try {
-        const response = await fetch("/api/end-call", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ call_sid: currentCallSid }),
+            body: JSON.stringify({
+                message: text,
+                history,
+                session_id: sessionId,
+            }),
         });
         const data = await response.json();
         if (!data.success) {
-            showBanner(errorMessage, data.error || "Failed to end call");
-            endCallButton.disabled = false;
-            return;
+            throw new Error(data.error || "Could not get an answer");
         }
-        resetCallState();
-        updateStatus("Call ended", "ready");
-        showBanner(successMessage, "Call ended successfully");
-        loadRecentCalls();
+
+        addMessage("assistant", data.reply);
+        history.push({ role: "assistant", content: data.reply });
+        updateStatus(data.ended ? "Conversation ended" : "Speaking the answer...", data.ended ? "ready" : "calling");
+        await speak(data.reply);
+
+        if (data.ended) {
+            stopListening();
+            updateStatus("Ready. Ask me anything.", "ready");
+        } else {
+            updateStatus("Ready. Ask another question.", "ready");
+        }
     } catch (error) {
-        showBanner(errorMessage, "Failed to end call");
-        endCallButton.disabled = false;
+        updateStatus("Could not answer", "error");
+        showBanner(errorMessage, error.message || "Failed to get an explanation.");
+    } finally {
+        askButton.disabled = false;
+        talkButton.disabled = false;
     }
 }
 
-dialpad.addEventListener("click", (event) => {
-    const button = event.target.closest("button");
-    if (!button || customerNumberInput.disabled) return;
-    const digit = button.dataset.digit;
-    if (digit === "clear") {
-        customerNumberInput.value = "";
-        return;
-    }
-    if (digit === "back") {
-        customerNumberInput.value = customerNumberInput.value.slice(0, -1);
-        return;
-    }
-    customerNumberInput.value = digitsOnly(customerNumberInput.value + digit);
-});
+function setupRecognition() {
+    if (!SpeechRecognition) return null;
+    const instance = new SpeechRecognition();
+    instance.lang = "en-IN";
+    instance.interimResults = false;
+    instance.continuous = false;
 
-customerNumberInput.addEventListener("input", () => {
-    customerNumberInput.value = digitsOnly(customerNumberInput.value);
-});
+    instance.onstart = () => {
+        listening = true;
+        talkButton.classList.add("listening");
+        micLabel.textContent = "Listening...";
+        stopButton.classList.remove("hidden");
+        updateStatus("Listening. Ask your question.", "calling");
+    };
 
-customerNumberInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !callButton.disabled) startCall();
-});
+    instance.onresult = (event) => {
+        const said = event.results[0][0].transcript;
+        askSandy(said);
+    };
 
-callButton.addEventListener("click", startCall);
-endCallButton.addEventListener("click", endCall);
-
-document.addEventListener("DOMContentLoaded", () => {
-    loadUserInfo();
-    loadRecentCalls();
-});
-
-setInterval(async () => {
-    if (!currentCallSid) return;
-    try {
-        const response = await fetch(`/api/call-status/${currentCallSid}`);
-        const data = await response.json();
-        if (!data.success) return;
-
-        callStateDisplay.textContent = data.status || "in-progress";
-        if (data.last_user) lastUserDisplay.textContent = data.last_user;
-        if (data.last_ai) lastAiDisplay.textContent = data.last_ai;
-
-        if (["completed", "busy", "failed", "no-answer", "canceled"].includes(data.status)) {
-            resetCallState();
-            updateStatus("Last call ended", "ready");
-            loadRecentCalls();
+    instance.onerror = (event) => {
+        listening = false;
+        talkButton.classList.remove("listening");
+        micLabel.textContent = "Tap to talk";
+        if (event.error === "not-allowed") {
+            updateStatus("Microphone blocked", "error");
+            showBanner(errorMessage, "Please allow microphone access, or type your question.");
+        } else if (event.error !== "aborted") {
+            updateStatus("Could not hear that", "error");
+            showBanner(errorMessage, "I could not hear you. Try again or type the question.");
         }
-    } catch (error) {
-        console.error("Error checking call status:", error);
+    };
+
+    instance.onend = () => {
+        listening = false;
+        talkButton.classList.remove("listening");
+        micLabel.textContent = "Tap to talk";
+        if (!speaking) stopButton.classList.add("hidden");
+    };
+
+    return instance;
+}
+
+function startListening() {
+    hideBanners();
+    if (!recognition) {
+        updateStatus("Mic not supported", "error");
+        showBanner(errorMessage, "This browser cannot use the microphone. Type your question instead.");
+        return;
     }
-}, 2500);
+    if (listening) {
+        recognition.stop();
+        return;
+    }
+    try {
+        recognition.start();
+    } catch (error) {
+        updateStatus("Mic is busy", "error");
+    }
+}
+
+function stopListening() {
+    if (recognition && listening) recognition.stop();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    speaking = false;
+    stopButton.classList.add("hidden");
+    updateStatus("Stopped. Ask me anything.", "ready");
+}
+
+talkButton.addEventListener("click", startListening);
+stopButton.addEventListener("click", stopListening);
+askButton.addEventListener("click", () => askSandy(questionInput.value));
+questionInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") askSandy(questionInput.value);
+});
+
+document.addEventListener("DOMContentLoaded", async () => {
+    recognition = setupRecognition();
+    await loadUserInfo();
+    await speak(greeting);
+});

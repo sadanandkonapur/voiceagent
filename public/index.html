@@ -15,103 +15,63 @@
             <div class="brand">
                 <span class="brand-mark">S</span>
                 <div>
-                    <p class="eyebrow">Live voice desk</p>
+                    <p class="eyebrow">Free browser voice</p>
                     <h1 id="assistantName">Sandy</h1>
                 </div>
             </div>
             <div class="topbar-meta">
                 <span class="pill" id="servicePill">Checking service</span>
-                <span class="caller-id" id="yourNumber">Loading caller ID...</span>
+                <span class="caller-id">No phone account needed</span>
             </div>
         </header>
 
         <main class="layout">
-            <section class="panel dialer-panel">
+            <section class="panel talk-panel">
                 <div class="panel-head">
-                    <h2>Place a call</h2>
-                    <p>Enter a 10-digit Indian mobile number. The agent will greet, listen, and reply.</p>
+                    <h2>Ask Sandy</h2>
+                    <p>Talk or type a question. Sandy listens in your browser and explains the answer out loud.</p>
                 </div>
 
-                <label class="field-label" for="customerNumber">Customer number</label>
-                <div class="phone-field">
-                    <span>+91</span>
+                <div class="mic-wrap">
+                    <button id="talkButton" class="mic-btn" type="button" aria-label="Start talking">
+                        <span id="micLabel">Tap to talk</span>
+                    </button>
+                    <p class="hint" id="listenHint">Works best in Chrome or Edge. Allow the microphone when asked.</p>
+                </div>
+
+                <label class="field-label" for="questionInput">Or type your question</label>
+                <div class="ask-row">
                     <input
-                        type="tel"
-                        id="customerNumber"
-                        placeholder="9876543210"
-                        maxlength="10"
-                        inputmode="numeric"
+                        type="text"
+                        id="questionInput"
+                        placeholder="Example: What is photosynthesis?"
                         autocomplete="off"
                     >
-                </div>
-
-                <div class="dialpad" id="dialpad" aria-label="Dial pad">
-                    <button type="button" data-digit="1">1</button>
-                    <button type="button" data-digit="2">2</button>
-                    <button type="button" data-digit="3">3</button>
-                    <button type="button" data-digit="4">4</button>
-                    <button type="button" data-digit="5">5</button>
-                    <button type="button" data-digit="6">6</button>
-                    <button type="button" data-digit="7">7</button>
-                    <button type="button" data-digit="8">8</button>
-                    <button type="button" data-digit="9">9</button>
-                    <button type="button" data-digit="clear">C</button>
-                    <button type="button" data-digit="0">0</button>
-                    <button type="button" data-digit="back">⌫</button>
+                    <button id="askButton" class="primary-btn" type="button">Ask</button>
                 </div>
 
                 <div class="status-box" id="statusBox">
                     <span class="status-dot" id="statusIcon"></span>
-                    <span id="statusText">Ready to make a call</span>
+                    <span id="statusText">Ready. Ask me anything.</span>
                 </div>
 
-                <button id="callButton" class="primary-btn">Start call</button>
-                <button id="endCallButton" class="danger-btn hidden">End call</button>
+                <button id="stopButton" class="danger-btn hidden" type="button">Stop talking</button>
 
                 <p class="banner hidden" id="errorMessage"></p>
                 <p class="banner success hidden" id="successMessage"></p>
-                <p class="hint" id="webhookHint"></p>
             </section>
 
             <section class="panel live-panel">
                 <div class="panel-head">
-                    <h2>Live call</h2>
-                    <p>Status, transcript, and the agent reply update while the call is active.</p>
+                    <h2>Conversation</h2>
+                    <p>Your question and Sandy’s explanation appear here.</p>
                 </div>
 
-                <div class="metrics">
-                    <div>
-                        <span>Duration</span>
-                        <strong id="callDuration">00:00</strong>
-                    </div>
-                    <div>
-                        <span>Call SID</span>
-                        <strong id="callSid">—</strong>
-                    </div>
-                    <div>
-                        <span>State</span>
-                        <strong id="callState">Idle</strong>
-                    </div>
-                </div>
-
-                <div class="transcript">
+                <div class="transcript" id="conversationLog">
                     <article>
-                        <span>Customer</span>
-                        <p id="lastUser">Waiting for speech...</p>
+                        <span>Sandy</span>
+                        <p id="greetingText">Hi, this is Sandy. Ask me anything, and I will explain it.</p>
                     </article>
-                    <article>
-                        <span>Agent</span>
-                        <p id="lastAi">The greeting will appear here after the call connects.</p>
-                    </article>
-                </div>
-
-                <div class="history">
-                    <div class="history-head">
-                        <h3>Recent calls</h3>
-                    </div>
-                    <ul id="recentCalls">
-                        <li class="empty">No calls yet.</li>
-                    </ul>
                 </div>
             </section>
         </main>

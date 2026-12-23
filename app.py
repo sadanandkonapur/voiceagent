@@ -84,8 +84,10 @@ def get_user_info():
         "user_phone_number": TWILIO_PHONE_NUMBER or YOUR_PHONE_NUMBER,
         "twilio_configured": bool(TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN and TWILIO_PHONE_NUMBER),
         "openai_configured": bool(OPENAI_API_KEY and not str(OPENAI_API_KEY).startswith("sk-xxxx")),
+        "browser_mode": True,
         "public_url": public_url,
         "webhooks_ready": not ("localhost" in public_url or "127.0.0.1" in public_url),
+        "greeting": get_opening_message(),
     })
 
 
@@ -147,6 +149,41 @@ def get_call_status(call_sid):
 @app.route("/api/calls", methods=["GET"])
 def recent_calls():
     return jsonify({"success": True, "calls": list_recent_calls()})
+
+
+@app.route("/api/chat", methods=["POST"])
+def browser_chat():
+    """Free browser conversation. No Twilio required."""
+    try:
+        data = request.get_json(silent=True) or {}
+        user_text = (data.get("message") or "").strip()
+        history = data.get("history") or []
+        session_id = (data.get("session_id") or "browser").strip() or "browser"
+
+        if not user_text:
+            return jsonify({"success": False, "error": "Please ask a question."}), 400
+
+        if not get_call(session_id):
+            start_call(session_id, "browser")
+
+        append_turn(session_id, "user", user_text)
+        stored = get_call(session_id) or {}
+        prompt_history = stored.get("history") or history
+        reply = generate_response(user_text, prompt_history)
+        append_turn(session_id, "assistant", reply)
+
+        ended = wants_to_end_call(user_text)
+        if ended:
+            update_call(session_id, status="completed")
+
+        return jsonify({
+            "success": True,
+            "reply": reply,
+            "ended": ended,
+            "session_id": session_id,
+        })
+    except Exception as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
 
 
 @app.route("/handle-call", methods=["POST"])

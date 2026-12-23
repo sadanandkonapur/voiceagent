@@ -1,11 +1,12 @@
 # AI Voice Agent - Make AI Calls to Your Phone
 
-This is a personal AI voice agent that makes phone calls and asks you questions with a natural voice. The AI listens to responses and continues the conversation.
+This is a free browser voice agent. Open the site, ask a question by voice or text, and Sandy explains the answer out loud. Phone calls with Twilio remain optional.
 
 ## Features
-- Outgoing AI calls from a web dashboard
-- Twilio speech recognition and Polly voice
-- OpenAI conversation with fallback replies
+- Free in-browser talking, no Twilio account required
+- Answers and explains what the user asks
+- Optional OpenAI replies, with a free Wikipedia explainer fallback
+- Optional Twilio phone calls if credentials are added
 - Free Vercel deploy with a public HTTPS URL
 
 ## Free live deploy (Vercel)
