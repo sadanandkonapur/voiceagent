@@ -5,11 +5,8 @@ import sys
 from dotenv import dotenv_values
 
 KEYS = [
-    "TWILIO_ACCOUNT_SID",
-    "TWILIO_AUTH_TOKEN",
-    "TWILIO_PHONE_NUMBER",
-    "YOUR_PHONE_NUMBER",
-    "OPENAI_API_KEY",
+    "GROQ_API_KEY",
+    "GROQ_MODEL",
     "ASSISTANT_NAME",
 ]
 

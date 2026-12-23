@@ -1,10 +1,9 @@
-"""Per-call conversation storage for local and serverless deploys."""
+"""Chat history per browser session, for local and serverless deploys."""
 from __future__ import annotations
 
 import json
 import os
 import threading
-from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
@@ -12,13 +11,10 @@ import requests
 from config import ROOT_DIR, UPSTASH_REDIS_REST_TOKEN, UPSTASH_REDIS_REST_URL
 
 _LOCK = threading.Lock()
-_MEMORY = {"calls": {}, "recent": []}
-_MAX_RECENT = 20
+_MEMORY = {"sessions": {}}
+_MAX_SESSIONS = 50
+_MAX_MESSAGES = 16
 _TTL_SECONDS = 60 * 60 * 6
-
-
-def _now_iso():
-    return datetime.now(timezone.utc).isoformat()
 
 
 def _file_path() -> Path:
@@ -53,11 +49,11 @@ def _redis_command(*parts):
 def _load_file():
     path = _file_path()
     if not path.exists():
-        return {"calls": {}, "recent": []}
+        return {}
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return {"calls": {}, "recent": []}
+        return {}
 
 
 def _save_file(data):
@@ -66,29 +62,24 @@ def _save_file(data):
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def _read_state():
+def _read_sessions() -> dict:
     if _redis_enabled():
         try:
             raw = _redis_command("GET", "voiceagent:state")
             if raw:
-                return json.loads(raw)
+                return json.loads(raw).get("sessions", {})
         except Exception as exc:
             print(f"Redis read failed, using local store: {exc}")
     with _LOCK:
-        file_state = _load_file()
-        if file_state.get("calls") or file_state.get("recent"):
-            _MEMORY["calls"] = file_state.get("calls", {})
-            _MEMORY["recent"] = file_state.get("recent", [])
-        return {
-            "calls": dict(_MEMORY["calls"]),
-            "recent": list(_MEMORY["recent"]),
-        }
+        saved = _load_file().get("sessions")
+        if saved is not None:
+            _MEMORY["sessions"] = saved
+        return dict(_MEMORY["sessions"])
 
 
-def _write_state(state):
+def _write_sessions(sessions: dict):
     with _LOCK:
-        _MEMORY["calls"] = dict(state.get("calls", {}))
-        _MEMORY["recent"] = list(state.get("recent", []))
+        _MEMORY["sessions"] = sessions
         try:
             _save_file(_MEMORY)
         except OSError as exc:
@@ -96,77 +87,25 @@ def _write_state(state):
 
     if _redis_enabled():
         try:
-            _redis_command("SET", "voiceagent:state", json.dumps(state), "EX", str(_TTL_SECONDS))
+            state = json.dumps({"sessions": sessions})
+            _redis_command("SET", "voiceagent:state", state, "EX", str(_TTL_SECONDS))
         except Exception as exc:
             print(f"Redis write failed: {exc}")
 
 
-def start_call(call_sid: str, customer_number: str):
-    state = _read_state()
-    record = {
-        "call_sid": call_sid,
-        "customer_number": customer_number,
-        "history": [],
-        "last_user": "",
-        "last_ai": "",
-        "status": "queued",
-        "started_at": _now_iso(),
-        "updated_at": _now_iso(),
-    }
-    state["calls"][call_sid] = record
-    recent = [item for item in state["recent"] if item.get("call_sid") != call_sid]
-    recent.insert(0, {
-        "call_sid": call_sid,
-        "customer_number": customer_number,
-        "status": "queued",
-        "started_at": record["started_at"],
-    })
-    state["recent"] = recent[:_MAX_RECENT]
-    _write_state(state)
-    return record
-
-
-def get_call(call_sid: str):
-    state = _read_state()
-    return state.get("calls", {}).get(call_sid)
-
-
-def update_call(call_sid: str, **fields):
-    state = _read_state()
-    record = state.get("calls", {}).get(call_sid) or {
-        "call_sid": call_sid,
-        "customer_number": "",
-        "history": [],
-        "last_user": "",
-        "last_ai": "",
-        "status": "in-progress",
-        "started_at": _now_iso(),
-    }
-    record.update(fields)
-    record["updated_at"] = _now_iso()
-    state.setdefault("calls", {})[call_sid] = record
-
-    for item in state.get("recent", []):
-        if item.get("call_sid") == call_sid:
-            item["status"] = record.get("status", item.get("status"))
-            item["customer_number"] = record.get("customer_number") or item.get("customer_number")
-            break
-    _write_state(state)
-    return record
-
-
-def append_turn(call_sid: str, role: str, content: str):
-    record = get_call(call_sid) or update_call(call_sid)
-    history = list(record.get("history") or [])
+def append_turn(session_id: str, role: str, content: str) -> list:
+    """Save one message and return the session's recent history."""
+    sessions = _read_sessions()
+    history = list(sessions.pop(session_id, []))
     history.append({"role": role, "content": content})
-    fields = {"history": history[-16:]}
-    if role == "user":
-        fields["last_user"] = content
-    elif role == "assistant":
-        fields["last_ai"] = content
-    return update_call(call_sid, **fields)
+    sessions[session_id] = history[-_MAX_MESSAGES:]
+    # The newest session is last, so the oldest ones drop off first.
+    _write_sessions(dict(list(sessions.items())[-_MAX_SESSIONS:]))
+    return sessions[session_id]
 
 
-def list_recent_calls():
-    state = _read_state()
-    return state.get("recent", [])
+def clear_session(session_id: str):
+    """Forget one session's messages."""
+    sessions = _read_sessions()
+    if sessions.pop(session_id, None) is not None:
+        _write_sessions(sessions)

@@ -18,32 +18,18 @@ def _env(name, default=None):
     return value or default
 
 
-# Twilio Configuration
-TWILIO_ACCOUNT_SID = _env("TWILIO_ACCOUNT_SID")
-TWILIO_AUTH_TOKEN = _env("TWILIO_AUTH_TOKEN")
-TWILIO_PHONE_NUMBER = _env("TWILIO_PHONE_NUMBER")
-
-# User Configuration
-YOUR_PHONE_NUMBER = _env("YOUR_PHONE_NUMBER")
-
-# OpenAI Configuration
-OPENAI_API_KEY = _env("OPENAI_API_KEY")
+# Groq (free plan). Without a key, replies come from Wikipedia.
+GROQ_API_KEY = _env("GROQ_API_KEY")
+GROQ_MODEL = _env("GROQ_MODEL", "openai/gpt-oss-20b")
 
 # Server Configuration
 FLASK_PORT = int(_env("FLASK_PORT", "5000"))
-PUBLIC_URL = _env("PUBLIC_URL")
-NGROK_URL = _env("NGROK_URL", "http://localhost:5000")
 
 # Optional free Redis for live deploys (Upstash)
 UPSTASH_REDIS_REST_URL = _env("UPSTASH_REDIS_REST_URL")
 UPSTASH_REDIS_REST_TOKEN = _env("UPSTASH_REDIS_REST_TOKEN")
 
-# Voice Configuration
-VOICE_NAME = _env("VOICE_NAME", "Polly.Aditi")
-SPEECH_LANGUAGE = _env("SPEECH_LANGUAGE", "en-IN")
-
 # AI Configuration
-MODEL = _env("MODEL", "gpt-3.5-turbo")
 MAX_TOKENS = int(_env("MAX_TOKENS", "150"))
 TEMPERATURE = float(_env("TEMPERATURE", "0.7"))
 ASSISTANT_NAME = _env("ASSISTANT_NAME", "Sandy")
@@ -53,7 +39,7 @@ ASSISTANT_PERSONALITY = _env(
 )
 ASSISTANT_GOAL = _env(
     "ASSISTANT_GOAL",
-    "help the caller feel comfortable and answer their questions clearly",
+    "help the person feel comfortable and answer their questions clearly",
 )
 INITIAL_GREETING = _env(
     "INITIAL_GREETING",

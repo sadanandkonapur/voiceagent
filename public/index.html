@@ -6,75 +6,64 @@
     <title>Sandy Voice Agent</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <div class="page">
+    <div class="app">
         <header class="topbar">
             <div class="brand">
                 <span class="brand-mark">S</span>
                 <div>
-                    <p class="eyebrow">Free browser voice</p>
                     <h1 id="assistantName">Sandy</h1>
+                    <span class="pill" id="servicePill">Connecting</span>
                 </div>
             </div>
-            <div class="topbar-meta">
-                <span class="pill" id="servicePill">Checking service</span>
-                <span class="caller-id">No phone account needed</span>
-            </div>
+            <button id="clearButton" class="ghost-btn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>
+                Clear chat
+            </button>
         </header>
 
-        <main class="layout">
-            <section class="panel talk-panel">
-                <div class="panel-head">
-                    <h2>Ask Sandy</h2>
-                    <p>Talk or type a question. Sandy listens in your browser and explains the answer out loud.</p>
-                </div>
+        <main class="chat" id="conversationLog" aria-live="polite">
+            <article class="assistant">
+                <span>Sandy</span>
+                <p id="greetingText">Hi, this is Sandy. Ask me anything, and I will explain it.</p>
+            </article>
+        </main>
 
-                <div class="mic-wrap">
-                    <button id="talkButton" class="mic-btn" type="button" aria-label="Start talking">
-                        <span id="micLabel">Tap to talk</span>
-                    </button>
-                    <p class="hint" id="listenHint">Works best in Chrome or Edge. Allow the microphone when asked.</p>
-                </div>
+        <footer class="composer">
+            <div class="suggestions" id="suggestions">
+                <button type="button">How does rain form?</button>
+                <button type="button">Why is the sky blue?</button>
+                <button type="button">What is a black hole?</button>
+            </div>
 
-                <label class="field-label" for="questionInput">Or type your question</label>
-                <div class="ask-row">
-                    <input
-                        type="text"
-                        id="questionInput"
-                        placeholder="Example: What is photosynthesis?"
-                        autocomplete="off"
-                    >
-                    <button id="askButton" class="primary-btn" type="button">Ask</button>
-                </div>
+            <p class="banner hidden" id="errorMessage" role="alert"></p>
 
+            <div class="status-row">
                 <div class="status-box" id="statusBox">
-                    <span class="status-dot" id="statusIcon"></span>
+                    <span class="status-dot"></span>
                     <span id="statusText">Ready. Ask me anything.</span>
                 </div>
+                <button id="stopButton" class="stop-btn hidden" type="button">Stop</button>
+            </div>
 
-                <button id="stopButton" class="danger-btn hidden" type="button">Stop talking</button>
+            <div class="voice-area">
+                <button id="talkButton" class="mic-btn" type="button" aria-label="Start talking">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+                </button>
+                <span id="micLabel" class="mic-caption">Tap to talk</span>
+                <p class="hint" id="listenHint">Talk, then pause. Works best in Chrome or Edge.</p>
+            </div>
 
-                <p class="banner hidden" id="errorMessage"></p>
-                <p class="banner success hidden" id="successMessage"></p>
-            </section>
+            <div class="ask-row">
+                <input type="text" id="questionInput" placeholder="Type your question" autocomplete="off" aria-label="Your question">
+                <button id="askButton" class="send-btn" type="button">Ask</button>
+            </div>
 
-            <section class="panel live-panel">
-                <div class="panel-head">
-                    <h2>Conversation</h2>
-                    <p>Your question and Sandy’s explanation appear here.</p>
-                </div>
-
-                <div class="transcript" id="conversationLog">
-                    <article>
-                        <span>Sandy</span>
-                        <p id="greetingText">Hi, this is Sandy. Ask me anything, and I will explain it.</p>
-                    </article>
-                </div>
-            </section>
-        </main>
+            <button id="modeButton" class="link-btn" type="button">Type instead</button>
+        </footer>
     </div>
 
     <script src="/script.js"></script>
