@@ -27,6 +27,16 @@ def public_js():
     return send_from_directory(ROOT_DIR / "public", "script.js")
 
 
+ICON_FILES = {"favicon.ico", "icon-192.png", "apple-touch-icon.png"}
+
+
+@app.route("/<name>", methods=["GET"])
+def public_icon(name):
+    if name not in ICON_FILES:
+        return jsonify({"success": False, "error": "Not found"}), 404
+    return send_from_directory(ROOT_DIR / "public", name, max_age=86400)
+
+
 @app.route("/api/user-info", methods=["GET"])
 def get_user_info():
     return jsonify({
