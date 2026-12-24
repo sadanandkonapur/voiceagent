@@ -2,6 +2,7 @@ const talkButton = document.getElementById("talkButton");
 const micLabel = document.getElementById("micLabel");
 const askButton = document.getElementById("askButton");
 const stopButton = document.getElementById("stopButton");
+const retryButton = document.getElementById("retryButton");
 const questionInput = document.getElementById("questionInput");
 const statusBox = document.getElementById("statusBox");
 const statusText = document.getElementById("statusText");
@@ -18,19 +19,23 @@ const app = document.querySelector(".app");
 const modeButton = document.getElementById("modeButton");
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let sessionId = `browser-${Date.now()}`;
+const newSessionId = () => `browser-${window.crypto?.randomUUID?.() || Date.now()}`;
+let sessionId = newSessionId();
 let chatNumber = 0; // goes up on every clear, so late answers are dropped
 const history = [];
+let pendingRequest = null;
+let failedQuestion = null;
+let questionNumber = 0;
 
-let recognition = null;
+let mic = null;
 let listening = false;
 let speaking = false;
 let speechStarted = false; // true once the current speech has really begun
 let busy = false;
 // Each new speech gets a number, so an older one knows to stop.
 let speechRun = 0;
-let heard = ""; // what the mic has picked up in this turn
-let silenceTimer = null;
+let micTimer = null;
+const MAX_MIC_RETRIES = 2;
 let handsFree = false; // keep listening after each answer until stopped
 const SILENCE_MS = 1200; // this long a pause means the person has finished
 let greeting = "Hi, this is Nora.ai. Ask me anything, and I will explain it.";
@@ -153,9 +158,11 @@ function sayOnce(text, voice, lang) {
         function finish(result) {
             clearTimeout(startTimer);
             clearTimeout(endTimer);
+            utterance.onstart = utterance.onend = utterance.onerror = null;
             resolve(result);
         }
         utterance.onstart = () => {
+            if (utterance !== currentUtterance) return;
             started = true;
             speechStarted = true;
             showSpeaking(true);
@@ -199,6 +206,7 @@ function stopSpeaking() {
     speechRun += 1;
     speaking = false;
     speechStarted = false;
+    currentUtterance = null;
     if (synth) synth.cancel();
     stopButton.classList.add("hidden");
 }
@@ -211,11 +219,6 @@ async function speak(text, isGreeting = false) {
         return true;
     }
     stopSpeaking();
-    // The mic must be off while Nora.ai talks, or she answers her own voice.
-    if (recognition && listening) {
-        heard = "";
-        recognition.abort();
-    }
     const run = speechRun;
     if (otherTabs) otherTabs.postMessage("stop");
     setAudioMode("playback");
@@ -267,6 +270,46 @@ async function loadUserInfo() {
     }
 }
 
+async function requestAnswer(question, chat) {
+    // A response can be lost after the server has saved it. Reuse the same
+    // request ID and context so the retry still represents one question.
+    const body = JSON.stringify({
+        message: question.text,
+        request_id: question.id,
+        session_id: sessionId,
+        history: history.slice(-14),
+    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const controller = new AbortController();
+        pendingRequest = controller;
+        const timeout = setTimeout(() => controller.abort(), 25000);
+        try {
+            const response = await fetch("/api/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body,
+                signal: controller.signal,
+            });
+            if (response.ok) return await response.json();
+            if (![408, 500, 502, 503, 504].includes(response.status)) {
+                const data = await response.json().catch(() => null);
+                return { success: false, error: data?.error || "Nora could not process this question." };
+            }
+        } catch (error) {
+            // A dropped connection can fail either fetch or reading the body.
+            if (chat !== chatNumber) return;
+        } finally {
+            clearTimeout(timeout);
+            if (pendingRequest === controller) pendingRequest = null;
+        }
+        if (chat !== chatNumber || attempt === 1) break;
+        updateStatus("Reconnecting...", "calling");
+        await pause(750);
+        if (chat !== chatNumber) return;
+    }
+    throw new Error("Couldn't load the answer. Check your connection and tap Retry.");
+}
+
 async function askNora(message, byVoice = false) {
     const text = (message || "").trim();
     if (busy) return; // one question at a time, or two answers play over each other
@@ -278,61 +321,66 @@ async function askNora(message, byVoice = false) {
 
     busy = true;
     const chat = chatNumber;
-    if (!byVoice) handsFree = false;
+    if (!byVoice) cancelMic();
     stopSpeaking();
     hideBanners();
     suggestions.classList.add("hidden");
-    addMessage("user", text);
-    history.push({ role: "user", content: text });
-    questionInput.value = "";
+    const retry = failedQuestion?.text === text;
+    const question = retry ? failedQuestion : { text, id: `${sessionId}-${++questionNumber}` };
+    failedQuestion = null;
+    retryButton.classList.add("hidden");
+    if (!retry) addMessage("user", text);
+    if (questionInput.value.trim() === text) questionInput.value = "";
     updateStatus("Explaining...", "calling");
     askButton.disabled = true;
     talkButton.disabled = true;
     const typing = addMessage("assistant", "");
     typing.classList.add("typing");
 
+    let data;
     try {
-        const response = await fetch("/api/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                message: text,
-                history,
-                session_id: sessionId,
-            }),
-        });
-        const data = await response.json();
+        data = await requestAnswer(question, chat);
         if (chat !== chatNumber) return; // cleared while waiting
-        if (!data.success) {
-            throw new Error(data.error || "Could not get an answer");
-        }
-        typing.remove();
-
-        addMessage("assistant", data.reply);
-        history.push({ role: "assistant", content: data.reply });
-        updateStatus(data.ended ? "Conversation ended" : "Speaking the answer...", data.ended ? "ready" : "calling");
-        // The answer has arrived, so the person may interrupt with a new question.
-        busy = false;
-        askButton.disabled = false;
-        talkButton.disabled = false;
-
-        if (data.ended) handsFree = false;
-        if (await speak(data.reply)) {
-            updateStatus(data.ended ? "Ready. Ask me anything." : "Ready. Ask another question.", "ready");
-            setTimeout(listenAgain, 300);
+        if (!data?.success || !data.reply) {
+            throw new Error(data?.error || "Could not get an answer");
         }
     } catch (error) {
         if (chat !== chatNumber) return;
-        typing.remove();
         handsFree = false;
+        failedQuestion = question;
+        retryButton.classList.remove("hidden");
         updateStatus("Could not answer", "error");
-        showBanner(errorMessage, error.message || "Failed to get an explanation.");
+        showBanner(errorMessage, error.message);
+        return;
     } finally {
+        typing.remove();
         if (chat === chatNumber) {
             busy = false;
             askButton.disabled = false;
             talkButton.disabled = false;
         }
+    }
+
+    addMessage("assistant", data.reply);
+    history.push({ role: "user", content: text }, { role: "assistant", content: data.reply });
+    updateStatus(data.ended ? "Conversation ended" : "Speaking the answer...", data.ended ? "ready" : "calling");
+    if (data.ended) handsFree = false;
+    try {
+        if (await speak(data.reply)) {
+            updateStatus(data.ended ? "Ready. Ask me anything." : "Ready. Ask another question.", "ready");
+            if (handsFree) {
+                // Playback finished, but some phones leave the speaking flag set.
+                if (synth && synth.speaking) synth.cancel();
+                setAudioMode("auto");
+                scheduleMic();
+            }
+        }
+    } catch (error) {
+        if (chat !== chatNumber) return;
+        stopSpeaking();
+        handsFree = false;
+        updateStatus("Could not play the answer", "error");
+        showBanner(errorMessage, "You can read the answer in the chat.");
     }
 }
 
@@ -347,31 +395,73 @@ function joinHeard(results) {
     return text;
 }
 
-function listenAgain() {
-    if (!handsFree || busy || listening) return;
-    if (synth && synth.speaking) {
-        setTimeout(listenAgain, 300); // wait, or the mic hears Nora.ai
-        return;
-    }
-    try {
-        setAudioMode("auto"); // the mic cannot open in playback mode
-        recognition.start();
-    } catch (error) {
-        handsFree = false;
-    }
+function releaseMic() {
+    clearTimeout(micTimer);
+    mic = null;
+    listening = false;
+    talkButton.classList.remove("listening");
+    micLabel.textContent = "Tap to talk";
+    if (!speaking) stopButton.classList.add("hidden");
 }
 
-function setupRecognition() {
-    if (!SpeechRecognition) return null;
+function cancelMic() {
+    handsFree = false;
+    const previous = mic;
+    releaseMic(); // ignore any events delivered by abort()
+    if (previous) previous.instance.abort();
+}
+
+function scheduleMic(attempt = 0) {
+    if (!handsFree) return;
+    if (attempt > MAX_MIC_RETRIES) {
+        handsFree = false;
+        updateStatus("Tap to talk when you are ready.");
+        return;
+    }
+    updateStatus("Starting microphone...", "calling");
+    stopButton.classList.remove("hidden");
+    clearTimeout(micTimer);
+    micTimer = setTimeout(() => openMic(attempt, true), attempt ? 600 : 350);
+}
+
+function openMic(attempt = 0, automatic = false) {
+    if (!handsFree || busy || speaking || mic) return;
+    // Give each question its own recognizer. A late end from the previous
+    // question must never submit or close the new one.
     const instance = new SpeechRecognition();
+    let heard = "";
+    let stopping = false;
+    mic = { instance, finish };
     instance.lang = "en-IN";
-    // Keep the mic open across short pauses; we decide when the sentence is over.
     instance.interimResults = true;
-    instance.continuous = true;
+    instance.continuous = !isAndroid;
+
+    function complete() {
+        if (mic?.instance !== instance) return;
+        releaseMic();
+        if (heard) askNora(heard, true);
+        else scheduleMic(attempt + 1);
+    }
+
+    function timeout() {
+        if (mic?.instance !== instance) return;
+        complete();
+        instance.abort();
+    }
+
+    function finish() {
+        if (stopping || mic?.instance !== instance) return;
+        stopping = true;
+        clearTimeout(micTimer);
+        // Allow a final transcript, but don't lose the question if end never fires.
+        micTimer = setTimeout(timeout, 1000);
+        instance.stop();
+    }
 
     instance.onstart = () => {
+        if (mic?.instance !== instance || stopping || heard) return;
+        clearTimeout(micTimer);
         listening = true;
-        heard = "";
         talkButton.classList.add("listening");
         micLabel.textContent = "Listening...";
         stopButton.classList.remove("hidden");
@@ -379,73 +469,71 @@ function setupRecognition() {
     };
 
     instance.onresult = (event) => {
-        if (speaking || busy) return;
-        heard = joinHeard(event.results);
-        updateStatus(heard, "calling"); // show the words as they arrive
-        clearTimeout(silenceTimer);
-        silenceTimer = setTimeout(() => instance.stop(), SILENCE_MS);
+        if (mic?.instance !== instance || speaking || busy) return;
+        const transcript = joinHeard(event.results);
+        if (!transcript) return;
+        heard = transcript;
+        updateStatus(heard, "calling");
+        if (stopping) return;
+        clearTimeout(micTimer);
+        micTimer = setTimeout(finish, SILENCE_MS);
     };
 
     instance.onerror = (event) => {
-        listening = false;
-        talkButton.classList.remove("listening");
-        micLabel.textContent = "Tap to talk";
-        if (event.error === "no-speech") {
-            updateStatus("Tap to talk when you are ready.", "ready");
-        } else if (event.error === "not-allowed") {
-            updateStatus("Microphone blocked", "error");
-            setTypingMode(true);
-            showBanner(errorMessage, "Please allow microphone access, or type your question.");
-        } else if (event.error !== "aborted") {
+        if (mic?.instance !== instance) return;
+        if (["no-speech", "aborted", "audio-capture"].includes(event.error)) {
+            complete();
+            return;
+        }
+        releaseMic();
+        handsFree = false;
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+            if (automatic) {
+                updateStatus("Tap the mic to continue.");
+            } else {
+                setTypingMode(true);
+                updateStatus("Microphone blocked", "error");
+                showBanner(errorMessage, "Please allow microphone access, or type your question.");
+            }
+        } else {
             updateStatus("Could not hear that", "error");
             showBanner(errorMessage, "I could not hear you. Try again or type the question.");
         }
     };
 
-    instance.onend = () => {
-        listening = false;
-        talkButton.classList.remove("listening");
-        micLabel.textContent = "Tap to talk";
-        if (!speaking) stopButton.classList.add("hidden");
-        clearTimeout(silenceTimer);
-        const said = heard.trim();
-        heard = "";
-        if (said) {
-            askNora(said, true);
-        } else {
-            handsFree = false;
-        }
-    };
-
-    return instance;
+    instance.onend = complete;
+    setAudioMode("auto");
+    stopButton.classList.remove("hidden");
+    // Don't time out a first tap while the permission dialog is still open.
+    if (automatic) micTimer = setTimeout(timeout, START_MS);
+    try {
+        instance.start();
+    } catch (error) {
+        if (error.name === "NotAllowedError") instance.onerror({ error: "not-allowed" });
+        else complete();
+    }
 }
 
 function startListening() {
     hideBanners();
-    if (!recognition) {
+    if (!SpeechRecognition) {
         updateStatus("Mic not supported", "error");
         showBanner(errorMessage, "This browser cannot use the microphone. Type your question instead.");
         return;
     }
-    if (listening) {
-        recognition.stop();
+    if (mic) {
+        if (listening) mic.finish();
+        else stopListening();
         return;
     }
+    clearTimeout(micTimer);
     stopSpeaking(); // otherwise the mic hears Nora.ai's own voice
     handsFree = true;
-    try {
-        setAudioMode("auto"); // the mic cannot open in playback mode
-        recognition.start();
-    } catch (error) {
-        updateStatus("Mic is busy", "error");
-    }
+    openMic();
 }
 
 function stopListening() {
-    handsFree = false;
-    heard = "";
-    clearTimeout(silenceTimer);
-    if (recognition && listening) recognition.abort();
+    cancelMic();
     stopSpeaking();
     updateStatus("Stopped. Ask me anything.", "ready");
 }
@@ -455,10 +543,7 @@ function setTypingMode(typing) {
     app.classList.toggle("typing-mode", typing);
     modeButton.textContent = typing ? "Talk instead" : "Type instead";
     if (typing) {
-        handsFree = false;
-        heard = "";
-        clearTimeout(silenceTimer);
-        if (recognition && listening) recognition.abort();
+        cancelMic();
         updateStatus("Ready. Ask me anything.", "ready");
         questionInput.focus();
     }
@@ -466,6 +551,9 @@ function setTypingMode(typing) {
 
 function clearChat() {
     chatNumber += 1;
+    pendingRequest?.abort();
+    failedQuestion = null;
+    retryButton.classList.add("hidden");
     stopListening();
     // Ask the server to forget this chat too.
     fetch("/api/clear", {
@@ -473,7 +561,7 @@ function clearChat() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ session_id: sessionId }),
     }).catch(() => {});
-    sessionId = `browser-${Date.now()}`;
+    sessionId = newSessionId();
     history.length = 0;
     busy = false;
     askButton.disabled = false;
@@ -496,12 +584,15 @@ if (window.ResizeObserver) {
 }
 
 clearButton.addEventListener("click", clearChat);
+retryButton.addEventListener("click", () => {
+    if (failedQuestion) askNora(failedQuestion.text);
+});
 modeButton.addEventListener("click", () => setTypingMode(!app.classList.contains("typing-mode")));
 suggestions.addEventListener("click", (event) => {
     if (event.target.tagName === "BUTTON") askNora(event.target.textContent);
 });
-if (otherTabs) otherTabs.onmessage = stopSpeaking;
-window.addEventListener("pagehide", stopSpeaking);
+if (otherTabs) otherTabs.onmessage = stopListening;
+window.addEventListener("pagehide", stopListening);
 document.addEventListener("click", unlockSpeech, true);
 document.addEventListener("keydown", unlockSpeech, true);
 talkButton.addEventListener("click", startListening);
@@ -512,7 +603,7 @@ questionInput.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("DOMContentLoaded", async () => {
-    recognition = setupRecognition();
+    const run = speechRun;
     await loadUserInfo();
-    await speak(greeting, true);
+    if (run === speechRun) await speak(greeting, true);
 });

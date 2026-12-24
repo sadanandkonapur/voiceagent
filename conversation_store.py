@@ -39,7 +39,8 @@ def _redis_command(*parts):
         UPSTASH_REDIS_REST_URL.rstrip("/"),
         headers=_redis_headers(),
         json=list(parts),
-        timeout=8,
+        # Three store calls plus the model and its fallback must fit in one request.
+        timeout=2,
     )
     response.raise_for_status()
     payload = response.json()
@@ -93,15 +94,37 @@ def _write_sessions(sessions: dict):
             print(f"Redis write failed: {exc}")
 
 
-def append_turn(session_id: str, role: str, content: str) -> list:
-    """Save one message and return the session's recent history."""
+def get_history(session_id: str) -> list:
+    return _read_sessions().get(session_id, [])
+
+
+def saved_reply(history: list, request_id: str, question: str) -> str | None:
+    """Only a retry of the same question may reuse its saved answer."""
+    if request_id:
+        for user, answer in zip(history, history[1:]):
+            if answer.get("request_id") == request_id and answer["role"] == "assistant":
+                if user["content"] != question:
+                    raise ValueError("Request ID already used for another question.")
+                return answer["content"]
+    return None
+
+
+def save_exchange(session_id: str, question: str, reply: str, request_id: str) -> str:
+    """Save only complete exchanges, including when a retry overtakes the original."""
     sessions = _read_sessions()
     history = list(sessions.pop(session_id, []))
-    history.append({"role": role, "content": content})
+    previous = saved_reply(history, request_id, question)
+    if previous is not None:
+        return previous
+    history.append({"role": "user", "content": question})
+    answer = {"role": "assistant", "content": reply}
+    if request_id:
+        answer["request_id"] = request_id
+    history.append(answer)
     sessions[session_id] = history[-_MAX_MESSAGES:]
     # The newest session is last, so the oldest ones drop off first.
     _write_sessions(dict(list(sessions.items())[-_MAX_SESSIONS:]))
-    return sessions[session_id]
+    return reply
 
 
 def clear_session(session_id: str):
