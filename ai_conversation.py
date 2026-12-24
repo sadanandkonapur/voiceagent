@@ -28,10 +28,10 @@ If the user wants to end the conversation, say a short goodbye.
 Avoid robotic phrasing. Always be respectful and never pushy.
 Your words are read aloud, so reply in plain sentences with no markdown, lists or symbols."""
 
-WIKI_HEADERS = {"User-Agent": "SandyVoiceAgent/1.0 (free browser demo)"}
+WIKI_HEADERS = {"User-Agent": "NoraVoiceAgent/1.0 (free browser demo)"}
 # Words people say before the actual topic, such as "can you tell me about".
 SPOKEN_OPENERS = re.compile(
-    r"^(?:(?:hey|hi|hello|ok|okay|so|sandy|bro|please|can you|could you|will you|i want to know|i want to|"
+    r"^(?:(?:hey|hi|hello|ok|okay|so|nora\.ai|nora ai|nora|bro|please|can you|could you|will you|i want to know|i want to|"
     r"tell me|give me|explain|describe|define|definition of|more about|something about|about|"
     r"what is|what are|what's|whats|who is|who was|who are|the|a|an)(?:[\s,]+|$))+",
     re.IGNORECASE,
@@ -52,7 +52,7 @@ def _shorten(text: str, limit: int = 420) -> str:
 
 # Words people put around a goodbye or a greeting without changing what it means.
 FILLER_WORDS = (
-    r"ok|okay|alright|thanks|thank you|so much|well|now|please|then|sandy|bro|for now|yes|no|"
+    r"ok|okay|alright|thanks|thank you|so much|well|now|please|then|nora ai|nora|bro|for now|yes|no|"
     r"hi|hello|hey|can you|could you|i want to|let's|lets|have a (?:nice|good) (?:day|one)"
 )
 END_PHRASES = (

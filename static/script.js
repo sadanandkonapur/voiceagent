@@ -20,7 +20,7 @@ const history = [];
 let recognition = null;
 let listening = false;
 let speaking = false;
-let greeting = "Hi, this is Sandy. Ask me anything, and I will explain it.";
+let greeting = "Hi, this is Nora.ai. Ask me anything, and I will explain it.";
 
 function showBanner(element, message) {
     element.textContent = message;
@@ -43,7 +43,7 @@ function addMessage(role, text) {
     const article = document.createElement("article");
     const label = document.createElement("span");
     const body = document.createElement("p");
-    label.textContent = role === "user" ? "You" : "Sandy";
+    label.textContent = role === "user" ? "You" : "Nora.ai";
     body.textContent = text;
     article.appendChild(label);
     article.appendChild(body);
@@ -83,7 +83,7 @@ async function loadUserInfo() {
         const data = await response.json();
         if (!data.success) throw new Error(data.error || "Could not load agent info");
 
-        assistantName.textContent = data.assistant_name || "Sandy";
+        assistantName.textContent = data.assistant_name || "Nora.ai";
         greeting = data.greeting || greeting;
         greetingText.textContent = greeting;
         servicePill.textContent = "Free browser mode";
@@ -99,7 +99,7 @@ async function loadUserInfo() {
     }
 }
 
-async function askSandy(message) {
+async function askNora(message) {
     const text = (message || "").trim();
     if (!text) {
         updateStatus("Ask a question first", "error");
@@ -167,7 +167,7 @@ function setupRecognition() {
 
     instance.onresult = (event) => {
         const said = event.results[0][0].transcript;
-        askSandy(said);
+        askNora(said);
     };
 
     instance.onerror = (event) => {
@@ -221,9 +221,9 @@ function stopListening() {
 
 talkButton.addEventListener("click", startListening);
 stopButton.addEventListener("click", stopListening);
-askButton.addEventListener("click", () => askSandy(questionInput.value));
+askButton.addEventListener("click", () => askNora(questionInput.value));
 questionInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") askSandy(questionInput.value);
+    if (event.key === "Enter") askNora(questionInput.value);
 });
 
 document.addEventListener("DOMContentLoaded", async () => {

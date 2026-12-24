@@ -32,7 +32,7 @@ UPSTASH_REDIS_REST_TOKEN = _env("UPSTASH_REDIS_REST_TOKEN")
 # AI Configuration
 MAX_TOKENS = int(_env("MAX_TOKENS", "150"))
 TEMPERATURE = float(_env("TEMPERATURE", "0.7"))
-ASSISTANT_NAME = _env("ASSISTANT_NAME", "Sandy")
+ASSISTANT_NAME = _env("ASSISTANT_NAME", "Nora.ai")
 ASSISTANT_PERSONALITY = _env(
     "ASSISTANT_PERSONALITY",
     "friendly, warm, helpful, and conversational",
@@ -43,5 +43,5 @@ ASSISTANT_GOAL = _env(
 )
 INITIAL_GREETING = _env(
     "INITIAL_GREETING",
-    "Hi, this is Sandy. Ask me anything, and I will explain it.",
+    "Hi, this is Nora.ai. Ask me anything, and I will explain it.",
 )

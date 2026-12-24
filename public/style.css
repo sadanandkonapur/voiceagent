@@ -8,11 +8,30 @@
     --cream: #ede7e3;
     --orange: #ffa62b;
 
-    /* Shades for reading on the cream background */
-    --panel: #faf8f6;
+    /* Shades for reading */
     --text: #12343b;
-    --muted: #4a6168;
-    --danger: #a8321f;
+    --muted: #3d555c;
+    --danger: #9c2c1a;
+
+    /* Glass: a tint, a blur of what is behind, and light caught on the rim. */
+    --glass: rgba(255, 255, 255, 0.58);
+    --glass-chip: rgba(255, 255, 255, 0.62);
+    --glass-dark: rgba(255, 255, 255, 0.14);
+    --blur: blur(22px) saturate(1.7);
+    --rim:
+        inset 0 1px 1px rgba(255, 255, 255, 0.95),
+        inset 1px 0 1px rgba(255, 255, 255, 0.45),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.4),
+        inset 0 -8px 16px -10px rgba(22, 105, 122, 0.22);
+    --rim-dark:
+        inset 0 1px 1px rgba(255, 255, 255, 0.55),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.2);
+
+    --display: "Bricolage Grotesque", "Outfit", system-ui, sans-serif;
+    --mic: clamp(104px, 18vh, 144px);
+    --edge: 12px;
+    --pad: 16px;
+    --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 * {
@@ -24,17 +43,14 @@
 body {
     font-family: "Outfit", system-ui, sans-serif;
     color: var(--text);
-    background:
-        radial-gradient(circle at top left, rgba(130, 192, 204, 0.35), transparent 45%),
-        radial-gradient(circle at bottom right, rgba(255, 166, 43, 0.18), transparent 40%),
-        var(--cream);
-    background-attachment: fixed;
+    background: var(--teal-dark);
+    -webkit-tap-highlight-color: transparent;
 }
 
 button, input { font: inherit; }
-button { cursor: pointer; }
+button { cursor: pointer; touch-action: manipulation; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--teal-dark); outline-offset: 3px; }
 
 svg {
     width: 20px;
@@ -46,15 +62,64 @@ svg {
     stroke-linejoin: round;
 }
 
+/* ---------- Backdrop: slow colour for the glass to pick up ---------- */
+
+.backdrop {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--teal-dark) 0%, var(--teal-dark) 48%, var(--teal) 72%, var(--teal-light) 100%);
+}
+
+.backdrop i { position: absolute; border-radius: 50%; will-change: transform; }
+
+.backdrop i:nth-child(1) {
+    width: 90vmax;
+    height: 90vmax;
+    right: -45vmax;
+    bottom: -52vmax;
+    background: radial-gradient(closest-side, var(--orange), rgba(255, 166, 43, 0.55) 45%, transparent);
+    animation: drift 22s ease-in-out infinite alternate;
+}
+
+.backdrop i:nth-child(2) {
+    width: 80vmax;
+    height: 80vmax;
+    left: -48vmax;
+    bottom: -34vmax;
+    background: radial-gradient(closest-side, var(--cream), rgba(130, 192, 204, 0.6) 50%, transparent);
+    animation: drift 28s ease-in-out infinite alternate-reverse;
+}
+
+.backdrop i:nth-child(3) {
+    width: 60vmax;
+    height: 60vmax;
+    right: -34vmax;
+    top: -30vmax;
+    background: radial-gradient(closest-side, rgba(72, 159, 181, 0.75), transparent);
+    animation: drift 25s ease-in-out infinite alternate;
+}
+
 .app {
+    position: relative;
     display: flex;
     flex-direction: column;
-    width: min(760px, 100%);
     height: 100vh;
     height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+/* ---------- Header ---------- */
+
+.masthead {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    width: min(760px, 100%);
     margin: 0 auto;
-    padding: 16px;
-    gap: 12px;
+    padding: calc(var(--edge) + env(safe-area-inset-top)) var(--edge) calc(var(--mic) / 2 + 20px);
+    color: #fff;
 }
 
 .topbar {
@@ -62,224 +127,400 @@ svg {
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    padding: 12px 16px;
-    border-radius: 20px;
-    background: var(--teal-dark);
-    color: #fff;
-    box-shadow: 0 8px 24px rgba(22, 105, 122, 0.22);
+    padding: 8px;
+    border-radius: 999px;
+    background: var(--glass-dark);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--rim-dark), 0 10px 30px rgba(8, 44, 52, 0.2);
 }
 
 .brand { display: flex; align-items: center; gap: 12px; }
 
 .brand-mark {
     display: block;
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-    background: #fff;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
     object-fit: cover;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
 }
 
-h1 { font: 700 22px/1.2 "Fraunces", serif; }
+.brand-name { display: block; font: 700 20px/1.15 var(--display); }
 
-.pill { display: block; color: var(--cream); font-size: 13px; }
-.pill::before { content: "● "; color: var(--teal-light); font-size: 9px; vertical-align: 1px; }
-.pill.warn::before { color: var(--orange); }
+.pill { display: flex; align-items: center; gap: 6px; color: #fff; font-size: 13px; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--teal-light); }
+.pill.warn::before { background: var(--orange); }
 
 .ghost-btn {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 9px 14px;
-    border: 1px solid var(--teal-light);
-    border-radius: 12px;
-    background: transparent;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: var(--rim-dark);
     color: #fff;
+    font-size: 15px;
+    transition: transform 0.3s var(--spring), background 0.2s;
 }
 
-.ghost-btn:hover { background: var(--cream); border-color: var(--cream); color: var(--teal-dark); }
-.topbar button:focus-visible { outline-color: var(--orange); }
+.ghost-btn:hover { background: rgba(255, 255, 255, 0.24); }
+.ghost-btn:active { transform: scale(0.95); }
+.masthead button:focus-visible { outline-color: var(--orange); }
+
+.hero { margin: auto 0; padding: 24px 4px; text-align: center; }
+
+h1 {
+    font: 800 clamp(38px, 10.5vw, 68px)/1.02 var(--display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+
+h1 span { display: block; color: var(--orange); }
+
+.hero p {
+    max-width: 34ch;
+    margin: 16px auto 0;
+    font-size: clamp(16px, 2.4vw, 19px);
+    line-height: 1.45;
+    text-wrap: balance;
+}
+
+/* ---------- Conversation ---------- */
 
 .chat {
-    flex: 1;
-    min-height: 0;
+    --side: max(var(--edge), calc((100% - 736px) / 2));
+    position: absolute;
+    inset: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 4px;
+    /* Messages slide under the glass bars; --controls is set by script.js. */
+    padding: calc(92px + env(safe-area-inset-top)) var(--side) calc(var(--controls, 220px) + 16px);
     scroll-behavior: smooth;
+    scrollbar-width: none;
 }
 
+/* No blur on the bubbles: a long chat would make phones stutter. */
 .chat article {
+    flex: none;
     align-self: flex-start;
-    max-width: 85%;
-    padding: 12px 16px;
-    border: 1px solid var(--teal-light);
-    border-radius: 18px 18px 18px 6px;
-    background: var(--panel);
-    animation: rise 0.2s ease-out;
+    max-width: min(85%, 60ch);
+    padding: 12px 18px;
+    border-radius: 24px 24px 24px 8px;
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: var(--rim), 0 8px 24px rgba(8, 44, 52, 0.12);
+    animation: rise 0.45s var(--spring);
 }
+
+/* A short chat sits next to the controls, not at the far end of the screen. */
+.chat article:first-child { margin-top: auto; }
 
 .chat article.user {
     align-self: flex-end;
-    border-color: var(--teal-dark);
-    border-radius: 18px 18px 6px 18px;
-    background: var(--teal-dark);
+    border-radius: 24px 24px 8px 24px;
+    background: rgba(15, 78, 91, 0.88);
+    box-shadow: var(--rim-dark), 0 8px 24px rgba(8, 44, 52, 0.16);
     color: #fff;
 }
 
-.chat span { display: block; color: var(--teal-dark); font-size: 12px; font-weight: 600; }
+.chat span { display: block; color: var(--teal-dark); font-size: 13px; font-weight: 600; }
 .chat .user span { color: var(--cream); }
-.chat p { margin-top: 2px; line-height: 1.55; overflow-wrap: anywhere; }
+.chat p { margin-top: 2px; font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
 
 .chat .typing p::after {
     content: "• • •";
-    color: var(--teal);
+    color: var(--teal-dark);
     animation: blink 1s infinite;
 }
 
-.composer { display: flex; flex-direction: column; gap: 10px; }
+/* ---------- Controls: one floating sheet of glass ---------- */
 
-.suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.suggestions button {
-    padding: 8px 14px;
-    border: 1px solid var(--teal-light);
-    border-radius: 999px;
-    background: var(--panel);
-    color: var(--teal-dark);
-    font-size: 14px;
+.composer {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(736px, calc(100% - 2 * var(--edge)));
+    margin: 0 auto calc(var(--edge) + env(safe-area-inset-bottom));
+    padding: var(--pad) var(--pad) 6px;
+    border-radius: 36px;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--rim), 0 18px 50px rgba(8, 44, 52, 0.25);
 }
 
-.suggestions button:hover { border-color: var(--teal-dark); background: #fff; }
+.voice-area { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+/* A drop of orange glass: bright at the top, light pooling at the bottom. */
+.mic-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--mic);
+    height: var(--mic);
+    margin-bottom: 8px;
+    border: 0;
+    border-radius: 50%;
+    background:
+        radial-gradient(60% 34% at 50% 14%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(70% 45% at 50% 100%, rgba(255, 226, 170, 0.9), transparent),
+        var(--orange);
+    color: var(--text);
+    box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.9),
+        inset 0 -2px 3px rgba(255, 255, 255, 0.55),
+        inset 0 0 14px rgba(196, 104, 0, 0.35),
+        0 0 0 7px rgba(255, 255, 255, 0.32),
+        0 14px 34px rgba(120, 66, 0, 0.35);
+    transition: transform 0.4s var(--spring);
+}
+
+.mic-btn:hover { transform: scale(1.04); }
+.mic-btn:active { transform: scale(0.93); }
+.mic-btn svg { width: 40%; height: 40%; }
+
+/* The drop wobbles like liquid while either side is talking. */
+.mic-btn.listening, .app.speaking .mic-btn { animation: wobble 3.2s ease-in-out infinite; }
+
+/* A ring spreads out while the mic is open. */
+.mic-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 3px solid var(--orange);
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.mic-btn.listening::after { animation: ring 1.4s ease-out infinite; }
+
+/* Sound bars replace the mic icon while someone is talking. */
+.wave { display: none; align-items: center; gap: 7%; width: 46%; height: 40%; }
+.wave i { flex: 1; height: 100%; border-radius: 99px; background: currentColor; transform: scaleY(0.3); animation: wave 0.9s ease-in-out infinite; }
+.wave i:nth-child(2) { animation-delay: -0.55s; }
+.wave i:nth-child(3) { animation-delay: -0.2s; }
+.wave i:nth-child(4) { animation-delay: -0.7s; }
+.wave i:nth-child(5) { animation-delay: -0.35s; }
+
+.mic-btn.listening svg, .app.speaking .mic-btn svg { display: none; }
+.mic-btn.listening .wave, .app.speaking .mic-btn .wave { display: flex; }
+
+.app.speaking .mic-btn:not(.listening) {
+    background:
+        radial-gradient(60% 34% at 50% 14%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(70% 45% at 50% 100%, rgba(222, 244, 248, 0.9), transparent),
+        var(--teal-light);
+    box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.9),
+        inset 0 -2px 3px rgba(255, 255, 255, 0.55),
+        inset 0 0 14px rgba(22, 105, 122, 0.35),
+        0 0 0 7px rgba(255, 255, 255, 0.32),
+        0 14px 34px rgba(8, 44, 52, 0.28);
+}
+
+.mic-caption { font-size: 18px; font-weight: 600; }
+.hint { text-align: center; text-wrap: balance; color: var(--muted); font-size: 14px; }
 
 .status-row {
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 12px;
-    min-height: 30px;
-    text-align: center;
+    min-height: 40px;
 }
 
-.status-box { display: flex; align-items: center; gap: 8px; color: var(--teal-dark); font-size: 14px; }
+.status-box { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
 .status-box.error { color: var(--danger); }
-.status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.status-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--teal-dark); }
+.status-box.error .status-dot { background: currentColor; }
 .status-box.calling .status-dot { background: var(--orange); animation: blink 1s infinite; }
 
-.stop-btn {
-    padding: 5px 16px;
-    border: 1px solid var(--danger);
+.stop-btn, .suggestions button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
     border-radius: 999px;
-    background: var(--panel);
-    color: var(--danger);
-    font-size: 14px;
+    background: var(--glass-chip);
+    box-shadow: var(--rim), 0 3px 10px rgba(8, 44, 52, 0.1);
+    color: var(--text);
+    font-size: 15px;
+    transition: transform 0.3s var(--spring), background 0.2s;
 }
+
+.stop-btn { min-height: 40px; color: var(--danger); font-weight: 600; }
+.stop-btn:hover, .suggestions button:hover { background: rgba(255, 255, 255, 0.9); }
+.stop-btn:active, .suggestions button:active { transform: scale(0.95); }
+
+.banner {
+    padding: 10px 16px;
+    border-radius: 18px;
+    background: rgba(255, 232, 226, 0.92);
+    color: var(--danger);
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
 .ask-row {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px;
-    border: 1px solid var(--teal);
+    padding: 6px;
     border-radius: 999px;
-    background: #fff;
+    background: rgba(255, 255, 255, 0.75);
+    box-shadow: var(--rim), inset 0 2px 8px rgba(8, 44, 52, 0.1);
 }
+
+.ask-row:focus-within { box-shadow: var(--rim), 0 0 0 2px var(--teal-dark); }
 
 .ask-row input {
     flex: 1;
     min-width: 0;
-    padding: 10px 8px;
+    height: 46px;
+    padding: 0 8px 0 16px;
     border: 0;
-    border-radius: 10px;
+    outline: 0;
     background: transparent;
     color: var(--text);
-    font-size: 16px;
+    font-size: 17px; /* below 16px, iPhones zoom the page */
 }
 
 .ask-row input::placeholder { color: var(--muted); }
 
-.mic-btn, .send-btn { flex: none; border: 0; height: 48px; border-radius: 999px; }
-
-.mic-btn {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    background: var(--orange);
-    color: var(--text);
+.send-btn {
+    flex: none;
+    height: 46px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--teal-dark);
+    box-shadow: var(--rim-dark);
+    color: #fff;
+    font-weight: 600;
+    transition: transform 0.3s var(--spring), background 0.2s;
 }
 
-.mic-btn svg { width: 24px; height: 24px; }
-
-.mic-btn.listening {
-    background: var(--teal);
-    animation: pulse 1.2s infinite;
-}
-
-.send-btn { padding: 0 22px; background: var(--teal-dark); color: #fff; font-weight: 600; }
-
-.hint { text-align: center; color: var(--muted); font-size: 12px; }
-
-.banner {
-    padding: 10px 14px;
-    border: 1px solid var(--danger);
-    border-radius: 12px;
-    background: #fbe9e5;
-    color: var(--danger);
-    font-size: 14px;
-}
-
-.hidden { display: none !important; }
-
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-}
-
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
-@keyframes blink { 50% { opacity: 0.3; } }
-@keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(72, 159, 181, 0.7); }
-    100% { box-shadow: 0 0 0 18px rgba(72, 159, 181, 0); }
-}
-
-@media (max-width: 520px) {
-    .app { padding: 10px; }
-    .chat article { max-width: 92%; }
-    .suggestions { flex-wrap: nowrap; overflow-x: auto; }
-    .suggestions button { flex: none; }
-}
-
-/* Talking comes first; the text box only shows after "Type instead". */
-.app:not(.typing-mode) .ask-row,
-.app:not(.typing-mode) .suggestions,
-.app.typing-mode .voice-area { display: none; }
-
-.voice-area { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.voice-area .mic-btn { width: 132px; height: 132px; box-shadow: 0 16px 40px rgba(255, 166, 43, 0.45); }
-.voice-area .mic-btn svg { width: 52px; height: 52px; }
-.app.started .voice-area .mic-btn { width: 84px; height: 84px; }
-.app.started .voice-area .mic-btn svg { width: 34px; height: 34px; }
-.mic-caption { color: var(--teal-dark); font-size: 17px; font-weight: 600; }
+.send-btn:hover { background: #0f4e5b; }
+.send-btn:active { transform: scale(0.95); }
 
 .link-btn {
     align-self: center;
-    padding: 6px 12px;
+    min-height: 44px;
+    padding: 0 16px;
     border: 0;
     background: none;
-    color: var(--teal-dark);
-    font-size: 14px;
+    color: var(--text);
+    font-size: 15px;
     text-decoration: underline;
     text-underline-offset: 4px;
 }
 
-.link-btn:hover { color: var(--text); }
+/* ---------- Page states ---------- */
 
-/* Before the first question the greeting sits in the middle of the screen. */
-.app:not(.started) .chat { justify-content: center; }
-.app:not(.started) .chat article { align-self: center; text-align: center; border-radius: 18px; }
+/* Talking comes first; the text box only shows after "Type instead". */
+.app:not(.typing-mode) .ask-row,
+.app.typing-mode .voice-area { display: none; }
+.app.typing-mode .masthead { padding-bottom: 20px; }
+
+/* Before the first question: big title, with the mic across the sheet's edge. */
+.app:not(.started) .chat,
+.app:not(.started) .ghost-btn { display: none; }
+.app:not(.started) .brand { padding-right: 14px; }
+.app:not(.started) .topbar { align-self: center; }
+.app.typing-mode:not(.started) .status-row { min-height: 0; }
+.app:not(.started) .voice-area { margin-top: calc(var(--mic) / -2 - var(--pad)); }
+.app:not(.started) .status-box:not(.calling):not(.error) { display: none; }
+
+/* During a chat: the bars float and the messages pass behind them. */
+.app.started { --mic: 72px; --glass: rgba(255, 255, 255, 0.74); overflow: hidden; }
+.app.started .masthead { position: relative; z-index: 1; flex: none; padding-bottom: 0; }
+/* Enough tint to keep white text readable over a white bubble. */
+.app.started .topbar { background: rgba(15, 78, 91, 0.8); }
+.app.started .hero, .app.started .hint { display: none; }
+.app.started .composer { z-index: 1; gap: 2px; margin-top: auto; }
+.app.started .banner { margin-bottom: 6px; }
+.app.started .mic-btn { margin-bottom: 6px; }
+.app.started .mic-caption { font-size: 16px; }
+
+.hidden { display: none !important; }
+
+/* Small or short screens, such as older phones. */
+@media (max-height: 700px) {
+    :root { --mic: 96px; --pad: 12px; }
+    h1 { font-size: clamp(32px, 9vw, 46px); }
+    .hero { padding: 14px 4px; }
+    .hero p { margin-top: 10px; }
+    .composer { gap: 4px; }
+}
+
+@media (max-height: 600px) {
+    .hint { display: none; }
+}
+
+/* On phones the examples scroll sideways to save height. */
+@media (max-width: 520px) {
+    .chat article { max-width: 90%; }
+    .suggestions {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        margin: 0 calc(var(--pad) * -1);
+        padding: 4px var(--pad) 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+}
+
+/* A phone held sideways has very little height. */
+@media (max-height: 480px) {
+    :root, .app.started { --mic: 56px; --edge: 8px; --pad: 8px; }
+    .hero { padding: 6px 4px; }
+    .hero p, .hint { display: none; }
+    h1 { font-size: 28px; }
+    h1 span { display: inline; }
+    .masthead { padding-bottom: calc(var(--mic) / 2 + 8px); }
+    .mic-btn { margin-bottom: 2px; }
+    .app:not(.started) .status-row { min-height: 0; }
+    .app.started .voice-area { flex-direction: row; justify-content: center; gap: 16px; }
+}
+
+@keyframes drift { to { transform: translate(8vmax, -7vmax) scale(1.12); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+@keyframes blink { 50% { opacity: 0.3; } }
+@keyframes wave { 50% { transform: scaleY(1); } }
+@keyframes wobble {
+    0%, 100% { border-radius: 50%; }
+    25% { border-radius: 56% 44% 48% 52% / 46% 54% 46% 54%; }
+    50% { border-radius: 45% 55% 56% 44% / 55% 47% 53% 45%; }
+    75% { border-radius: 53% 47% 43% 57% / 48% 56% 44% 52%; }
+}
+@keyframes ring {
+    from { opacity: 0.9; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.35); }
+}
+
+/* Solid surfaces for people who turn transparency off, or browsers without blur. */
+@media (prefers-reduced-transparency: reduce) {
+    :root, .app.started { --glass: #f4f1ee; --glass-chip: #fff; --glass-dark: #0f4e5b; --blur: none; }
+    .chat article { background: #fff; }
+    .chat article.user, .app.started .topbar { background: #0f4e5b; }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root, .app.started { --glass: rgba(246, 243, 240, 0.94); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .chat { scroll-behavior: auto; }
+    .wave i:nth-child(even) { transform: scaleY(0.8); }
+}

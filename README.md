@@ -1,6 +1,6 @@
-# Sandy: Browser Voice Agent
+# Nora.ai: Browser Voice Agent
 
-Open the site, ask a question by voice or text, and Sandy explains the answer out loud. Replies come from [Groq](https://console.groq.com)'s free plan. If Groq is unavailable, Sandy reads a short Wikipedia intro instead.
+Open the site, ask a question by voice or text, and Nora.ai explains the answer out loud. Replies come from [Groq](https://console.groq.com)'s free plan. If Groq is unavailable, Nora.ai reads a short Wikipedia intro instead.
 
 ## Run it on your computer
 

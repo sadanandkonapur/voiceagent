@@ -2,48 +2,57 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sandy Voice Agent</title>
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" href="/icon-192.png">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+    <title>Nora.ai: Ask anything, hear it explained</title>
+    <meta name="description" content="Ask a question by voice or text, and Nora.ai explains the answer out loud.">
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any">
+    <link rel="icon" type="image/png" href="/icon-192.png?v=2">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
     <meta name="theme-color" content="#16697a">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+    <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="app">
-        <header class="topbar">
-            <div class="brand">
-                <img class="brand-mark" src="/icon-192.png" alt="" width="44" height="44">
-                <div>
-                    <h1 id="assistantName">Sandy</h1>
-                    <span class="pill" id="servicePill">Connecting</span>
+        <header class="masthead">
+            <div class="topbar">
+                <div class="brand">
+                    <img class="brand-mark" src="/icon-192.png?v=2" alt="" width="44" height="44">
+                    <div>
+                        <span class="brand-name" id="assistantName">Nora.ai</span>
+                        <span class="pill" id="servicePill">Connecting</span>
+                    </div>
                 </div>
+                <button id="clearButton" class="ghost-btn" type="button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>
+                    Clear chat
+                </button>
             </div>
-            <button id="clearButton" class="ghost-btn" type="button">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>
-                Clear chat
-            </button>
+            <div class="hero">
+                <h1>Ask anything. <span>Hear it explained.</span></h1>
+                <p>Say your question out loud and get a clear, simple answer back.</p>
+            </div>
         </header>
 
         <main class="chat" id="conversationLog" aria-live="polite">
             <article class="assistant">
-                <span>Sandy</span>
-                <p id="greetingText">Hi, this is Sandy. Ask me anything, and I will explain it.</p>
+                <span>Nora.ai</span>
+                <p id="greetingText">Hi, this is Nora.ai. Ask me anything, and I will explain it.</p>
             </article>
         </main>
 
         <footer class="composer">
-            <div class="suggestions" id="suggestions">
-                <button type="button">How does rain form?</button>
-                <button type="button">Why is the sky blue?</button>
-                <button type="button">What is a black hole?</button>
+            <div class="voice-area">
+                <button id="talkButton" class="mic-btn" type="button" aria-label="Start talking">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+                    <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </button>
+                <span id="micLabel" class="mic-caption">Tap to talk</span>
+                <p class="hint" id="listenHint">Talk, then pause. Works best in Chrome or Edge.</p>
             </div>
-
-            <p class="banner hidden" id="errorMessage" role="alert"></p>
 
             <div class="status-row">
                 <div class="status-box" id="statusBox">
@@ -53,16 +62,16 @@
                 <button id="stopButton" class="stop-btn hidden" type="button">Stop</button>
             </div>
 
-            <div class="voice-area">
-                <button id="talkButton" class="mic-btn" type="button" aria-label="Start talking">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-                </button>
-                <span id="micLabel" class="mic-caption">Tap to talk</span>
-                <p class="hint" id="listenHint">Talk, then pause. Works best in Chrome or Edge.</p>
+            <p class="banner hidden" id="errorMessage" role="alert"></p>
+
+            <div class="suggestions" id="suggestions" aria-label="Example questions">
+                <button type="button">How does rain form?</button>
+                <button type="button">Why is the sky blue?</button>
+                <button type="button">What is a black hole?</button>
             </div>
 
             <div class="ask-row">
-                <input type="text" id="questionInput" placeholder="Type your question" autocomplete="off" aria-label="Your question">
+                <input type="text" id="questionInput" placeholder="Type your question" autocomplete="off" enterkeyhint="send" aria-label="Your question">
                 <button id="askButton" class="send-btn" type="button">Ask</button>
             </div>
 
