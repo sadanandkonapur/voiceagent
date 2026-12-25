@@ -8,78 +8,113 @@
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" href="/icon-192.png?v=2">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-    <meta name="theme-color" content="#16697a">
+    <meta name="theme-color" content="#000000">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
-    <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="app">
-        <header class="masthead">
-            <div class="topbar">
-                <div class="brand">
-                    <img class="brand-mark" src="/icon-192.png?v=2" alt="" width="44" height="44">
-                    <div>
-                        <span class="brand-name" id="assistantName">Nora.ai</span>
-                        <span class="pill" id="servicePill">Connecting</span>
-                    </div>
-                </div>
-                <button id="clearButton" class="ghost-btn" type="button">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>
-                    Clear chat
-                </button>
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-name" id="assistantName">Nora.ai</span>
+                <span class="service" id="servicePill">Connecting</span>
             </div>
-            <div class="hero">
-                <h1>Ask anything. <span>Hear it explained.</span></h1>
-                <p>Say your question out loud and get a clear, simple answer back.</p>
-            </div>
+            <button id="clearButton" class="clear-btn" type="button">Clear chat</button>
         </header>
 
-        <main class="chat" id="conversationLog" aria-live="polite">
-            <article class="assistant">
-                <span>Nora.ai</span>
-                <p id="greetingText">Hi, this is Nora.ai. Ask me anything, and I will explain it.</p>
-            </article>
-        </main>
-
-        <footer class="composer">
-            <div class="voice-area">
-                <button id="talkButton" class="mic-btn" type="button" aria-label="Start talking">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-                    <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                </button>
-                <span id="micLabel" class="mic-caption">Tap to talk</span>
-                <p class="hint" id="listenHint">Talk, then pause. Works best in Chrome or Edge.</p>
-            </div>
-
-            <div class="status-row">
+        <!-- Nora's face. style.css changes it while she listens, thinks and speaks. -->
+        <section class="stage" aria-label="Nora.ai status">
+            <svg class="robot" id="robot" viewBox="0 0 600 680" aria-hidden="true">
+                <defs>
+                    <clipPath id="shellShape"><rect x="110" y="60" width="380" height="400" rx="172"/></clipPath>
+                    <clipPath id="visorShape"><rect x="144" y="122" width="312" height="256" rx="122"/></clipPath>
+                </defs>
+                <g class="body">
+                    <path d="M10 690C10 584 110 548 226 532H374C490 548 590 584 590 690Z" fill="#151515" stroke="#3a3a3a"/>
+                    <path d="M150 690C152 630 164 590 190 540M450 690C448 630 436 590 410 540" fill="none" stroke="#3a3a3a"/>
+                    <path d="M232 430H368V534C340 552 260 552 232 534Z" fill="#242424"/>
+                    <path d="M232 476C262 490 338 490 368 476M232 494C262 508 338 508 368 494M232 512C262 526 338 526 368 512" fill="none" stroke="#454545" stroke-width="2"/>
+                </g>
+                <g class="head">
+                    <rect class="ear" x="88" y="212" width="40" height="104" rx="20"/>
+                    <rect class="ear" x="472" y="212" width="40" height="104" rx="20"/>
+                    <g clip-path="url(#shellShape)">
+                        <rect x="110" y="60" width="380" height="400" fill="#bdbdbd"/>
+                        <rect x="98" y="44" width="380" height="400" rx="176" fill="#f6f6f6"/>
+                        <path d="M300 60V122M206 420C240 440 360 440 394 420" fill="none" stroke="#cecece" stroke-width="2"/>
+                    </g>
+                    <rect x="144" y="122" width="312" height="256" rx="122" fill="#0c0c0c"/>
+                    <g clip-path="url(#visorShape)">
+                        <path d="M172 236C176 178 214 146 268 142" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="7" stroke-linecap="round"/>
+                        <g class="gaze">
+                            <g class="eyes" fill="#fff">
+                                <rect class="eye" x="219" y="192" width="42" height="78" rx="21"/>
+                                <rect class="eye" x="339" y="192" width="42" height="78" rx="21"/>
+                            </g>
+                            <path class="smile" d="M270 306C284 325 316 325 330 306" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+                            <g class="voice" fill="#fff">
+                                <rect x="256" y="294" width="8" height="40" rx="4"/>
+                                <rect x="276" y="294" width="8" height="40" rx="4"/>
+                                <rect x="296" y="294" width="8" height="40" rx="4"/>
+                                <rect x="316" y="294" width="8" height="40" rx="4"/>
+                                <rect x="336" y="294" width="8" height="40" rx="4"/>
+                            </g>
+                        </g>
+                    </g>
+                </g>
+            </svg>
+            <div class="caption">
+                <p class="mood" aria-hidden="true"></p>
                 <div class="status-box" id="statusBox">
-                    <span class="status-dot"></span>
                     <span id="statusText">Ready. Ask me anything.</span>
                 </div>
-                <button id="stopButton" class="stop-btn hidden" type="button">Stop</button>
-                <button id="retryButton" class="stop-btn hidden" type="button">Retry</button>
+            </div>
+        </section>
+
+        <div class="desk">
+            <div class="hero">
+                <h1>Ask <span>anything</span></h1>
+                <p>Say your question out loud and get a clear, simple answer back.</p>
             </div>
 
-            <p class="banner hidden" id="errorMessage" role="alert"></p>
+            <main class="chat" id="conversationLog" aria-live="polite">
+                <article class="assistant">
+                    <span>Nora.ai</span>
+                    <p id="greetingText">Hi, this is Nora.ai. Ask me anything, and I will explain it.</p>
+                </article>
+            </main>
 
-            <div class="suggestions" id="suggestions" aria-label="Example questions">
-                <button type="button">How does rain form?</button>
-                <button type="button">Why is the sky blue?</button>
-                <button type="button">What is a black hole?</button>
-            </div>
+            <footer class="composer">
+                <div class="suggestions" id="suggestions" role="group" aria-label="Example questions">
+                    <button type="button">How does rain form?</button>
+                    <button type="button">Why is the sky blue?</button>
+                    <button type="button">What is a black hole?</button>
+                </div>
 
-            <div class="ask-row">
-                <input type="text" id="questionInput" placeholder="Type your question" autocomplete="off" enterkeyhint="send" aria-label="Your question">
-                <button id="askButton" class="send-btn" type="button">Ask</button>
-            </div>
+                <p class="banner hidden" id="errorMessage" role="alert"></p>
 
-            <button id="modeButton" class="link-btn" type="button">Type instead</button>
-        </footer>
+                <div class="ask-row">
+                    <input type="text" id="questionInput" placeholder="Type your question" autocomplete="off" enterkeyhint="send" aria-label="Your question">
+                    <button id="askButton" class="pill-btn" type="button">Ask</button>
+                </div>
+
+                <div class="actions">
+                    <button id="talkButton" class="pill-btn mic-btn" type="button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+                        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                        <span id="micLabel">Tap to talk</span>
+                    </button>
+                    <button id="stopButton" class="text-btn hidden" type="button">Stop</button>
+                    <button id="retryButton" class="text-btn hidden" type="button">Retry</button>
+                    <button id="modeButton" class="text-btn mode-btn" type="button">Type instead</button>
+                </div>
+                <p class="hint" id="listenHint">Talk, then pause. Works best in Chrome or Edge.</p>
+            </footer>
+        </div>
     </div>
 
-    <script src="/script.js?v=2"></script>
+    <script src="/script.js?v=3"></script>
 </body>
 </html>

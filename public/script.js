@@ -56,12 +56,24 @@ function updateStatus(status, type = "ready") {
     if (type === "error") statusBox.classList.add("error");
 }
 
+// Glide between the start screen and the chat where the browser supports it.
+function changePage(change) {
+    if (!document.startViewTransition) {
+        change();
+        return;
+    }
+    // Skipped transitions (a hidden tab, or two in a row) still apply the change.
+    document.startViewTransition(change).ready.catch(() => {});
+}
+
 function addMessage(role, text) {
     const article = document.createElement("article");
     const label = document.createElement("span");
     const body = document.createElement("p");
     article.className = role;
-    if (role === "user") app.classList.add("started");
+    if (role === "user" && !app.classList.contains("started")) {
+        changePage(() => app.classList.add("started"));
+    }
     label.textContent = role === "user" ? "You" : "Nora.ai";
     body.textContent = text;
     article.appendChild(label);
@@ -324,7 +336,6 @@ async function askNora(message, byVoice = false) {
     if (!byVoice) cancelMic();
     stopSpeaking();
     hideBanners();
-    suggestions.classList.add("hidden");
     const retry = failedQuestion?.text === text;
     const question = retry ? failedQuestion : { text, id: `${sessionId}-${++questionNumber}` };
     failedQuestion = null;
@@ -567,21 +578,30 @@ function clearChat() {
     askButton.disabled = false;
     talkButton.disabled = false;
     conversationLog.replaceChildren(greetingBubble);
-    app.classList.remove("started");
-    suggestions.classList.remove("hidden");
+    changePage(() => {
+        // A new question may have been asked before the page changed.
+        if (!busy) app.classList.remove("started");
+    });
     questionInput.value = "";
     hideBanners();
     updateStatus("Chat cleared. Ask me anything.", "ready");
 }
 
-// Messages scroll behind the glass controls, so the chat needs to know their height.
+// Keep the newest message in view when the controls grow or the keyboard opens.
 if (window.ResizeObserver) {
-    const composer = document.querySelector(".composer");
     new ResizeObserver(() => {
-        app.style.setProperty("--controls", `${app.clientHeight - composer.offsetTop}px`);
         conversationLog.scrollTop = conversationLog.scrollHeight;
-    }).observe(composer);
+    }).observe(conversationLog);
 }
+
+// Nora's eyes follow the pointer.
+const robot = document.getElementById("robot");
+document.addEventListener("pointermove", (event) => {
+    const box = robot.getBoundingClientRect();
+    const look = (distance) => Math.max(-1, Math.min(1, distance / 400)).toFixed(2);
+    robot.style.setProperty("--look-x", look(event.clientX - (box.left + box.width / 2)));
+    robot.style.setProperty("--look-y", look(event.clientY - (box.top + box.height * 0.35)));
+});
 
 clearButton.addEventListener("click", clearChat);
 retryButton.addEventListener("click", () => {
